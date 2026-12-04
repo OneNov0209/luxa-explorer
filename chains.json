@@ -10,7 +10,7 @@
     "decimals": 6,
     "lcd": "https://api.luxaecosystem.xyz",
     "rpc": "https://rpc.luxaecosystem.xyz",
-    "logo": "/android-chrome-192x192.png",
+    "logo": "/android-chrome-512x512.png",
     "gasPriceStep": { "low": 0.01, "average": 0.025, "high": 0.05 },
     "website": "https://luxaecosystem.xyz",
     "assets": [
