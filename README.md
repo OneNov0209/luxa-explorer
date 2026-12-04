@@ -1,4 +1,5 @@
-<img width="1317" height="620" alt="LUXA Explorer Dashboard" src="https://github.com/user-attachments/assets/85b5bf72-a1df-4f33-802a-581a0fae1e79" />
+<img width="1348" height="626" alt="image" src="https://github.com/user-attachments/assets/45e51a27-dfaf-4cc6-a4a4-aa2a91bd77a1" />
+
 
 # LUXA Explorer (React)
 
