@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { C, chains, selectChain, BONDED, api, fmt, fmtCompact, short, ago, types, ibcDenom, useApi } from './lib.js';
+import { C, chains, BONDED, api, fmt, fmtCompact, short, ago, types, ibcDenom, useApi } from './lib.js';
 import { Card, Pill, Copy, Table, Load, ValidatorAvatar } from './ui.jsx';
 import { getValidatorLogo } from './validatorLogos.js';
 import { useKeplr } from './keplr.jsx';
@@ -75,92 +75,109 @@ function LogoOrText({ logo, label, size = 18 }) {
   return <span>{label}</span>;
 }
 
-function QuickStakingGrid({ chains: networkList, onSelectChain }) {
+export function Networks({ chains: networkList = chains, onSelectChain } = {}) {
+  const [tab, setTab] = useState('All');
+  const mainnets = networkList.filter(chain => (chain.type || 'mainnet') === 'mainnet');
+  const testnets = networkList.filter(chain => chain.type === 'testnet');
+  const visible = tab === 'mainnet' ? mainnets : tab === 'testnet' ? testnets : networkList;
+
   return (
     <section className="qstake-section">
       <div className="qstake-head">
         <div>
-          <h2 style={{ margin: 0 }}>Quick Staking</h2>
+          <h2 style={{ margin: 0 }}>Networks</h2>
           <p className="muted" style={{ margin: '4px 0 0' }}>
-            Select a network to stake directly with Keplr or inspect its explorer
+            Select a network to stake directly with Keplr or open its block explorer
           </p>
+        </div>
+        <div className="gov-tabs">
+          <button
+            type="button"
+            className={tab === 'All' ? 'gov-tab active' : 'gov-tab'}
+            onClick={() => setTab('All')}
+          >
+            All ({networkList.length})
+          </button>
+          <button
+            type="button"
+            className={tab === 'mainnet' ? 'gov-tab active' : 'gov-tab'}
+            onClick={() => setTab('mainnet')}
+          >
+            Mainnet ({mainnets.length})
+          </button>
+          <button
+            type="button"
+            className={tab === 'testnet' ? 'gov-tab active' : 'gov-tab'}
+            onClick={() => setTab('testnet')}
+          >
+            Testnet ({testnets.length})
+          </button>
         </div>
       </div>
 
-      <div className="qstake-grid">
-        {networkList.map(network => {
-          const hasWasm = network.id === 'luxa' || network.id === 'osmosis';
-          return (
-            <div key={network.id} className="qstake-card">
-              <div className="qstake-avatar-wrap">
-                <img
-                  src={network.logo || '/android-chrome-192x192.png'}
-                  alt={network.name}
-                  width={76}
-                  height={76}
-                  className="qstake-avatar"
-                />
-              </div>
+      {visible.length === 0 ? (
+        <div className="empty-net">
+          <p style={{ margin: 0, fontWeight: 700 }}>No testnet networks configured yet</p>
+          <p className="muted" style={{ margin: '6px 0 0', fontSize: 13.5 }}>
+            Want to add a Cosmos testnet? Open a Pull Request on{' '}
+            <a href="https://github.com/luxaecosystem/luxa-explorer" target="_blank" rel="noreferrer">
+              luxaecosystem/luxa-explorer
+            </a>{' '}
+            and add an entry with <code>"type": "testnet"</code> to <code>chains.json</code>.
+          </p>
+        </div>
+      ) : (
+        <div className="qstake-grid">
+          {visible.map(chain => {
+            const hasWasm = chain.id === 'luxa' || chain.id === 'osmosis';
+            const isTestnet = chain.type === 'testnet';
+            return (
+              <div key={chain.id} className="qstake-card">
+                {isTestnet && <span className="qstake-badge-test">Testnet</span>}
+                <div className="qstake-avatar-wrap">
+                  <img
+                    src={chain.logo || '/android-chrome-192x192.png'}
+                    alt={chain.name}
+                    width={76}
+                    height={76}
+                    className="qstake-avatar"
+                  />
+                </div>
 
-              <div className="qstake-title">{network.name}</div>
-              <div className="qstake-sub">{network.chainId} · {network.display}</div>
+                <div className="qstake-title">{chain.name}</div>
+                <div className="qstake-sub">{chain.chainId} · {chain.display}</div>
 
-              <div className="qstake-actions">
-                <Link
-                  to={`/${network.id}/staking`}
-                  onClick={() => onSelectChain?.(network)}
-                  className="qstake-btn primary"
-                >
-                  STAKE NOW
-                </Link>
-                <Link
-                  to={`/${network.id}`}
-                  onClick={() => onSelectChain?.(network)}
-                  className="qstake-btn secondary"
-                >
-                  EXPLORER
-                </Link>
-              </div>
+                <div className="qstake-actions">
+                  <Link
+                    to={`/${chain.id}/staking`}
+                    onClick={() => onSelectChain?.(chain)}
+                    className="qstake-btn primary"
+                  >
+                    STAKE NOW
+                  </Link>
+                  <Link
+                    to={`/${chain.id}`}
+                    onClick={() => onSelectChain?.(chain)}
+                    className="qstake-btn secondary"
+                  >
+                    EXPLORER
+                  </Link>
+                </div>
 
-              <div className="qstake-meta">
-                <span className={hasWasm ? 'qstake-tag on' : 'qstake-tag'}>wasm</span>
-                <span>/</span>
-                <span className="qstake-tag on">ibc</span>
-                <span>/</span>
-                <span className="qstake-tag on">rpc</span>
+                <div className="qstake-meta">
+                  <span className={hasWasm ? 'qstake-tag on' : 'qstake-tag'}>wasm</span>
+                  <span>/</span>
+                  <span className="qstake-tag on">ibc</span>
+                  <span>/</span>
+                  <span className="qstake-tag on">rpc</span>
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
-}
-
-export function Directory() {
-  const kind = c => c.type || 'mainnet';
-  const tabs = ['mainnet', 'testnet'].filter(t => chains.some(c => kind(c) === t));
-  const [tab, setTab] = useState(tabs[0] || 'mainnet');
-  const list = chains.filter(c => kind(c) === tab);
-  return (<>
-    <QuickStakingGrid chains={chains} onSelectChain={network => selectChain(network.id)} />
-    <h2>Network Directory</h2>
-    <div className="tabs">
-      {tabs.map(t => (
-        <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
-          {t[0].toUpperCase() + t.slice(1)} ({chains.filter(c => kind(c) === t).length})
-        </button>))}
-    </div>
-    {list.length ? (
-      <div className="grid">
-        {list.map(c => (
-          <Link key={c.id} to={'/' + c.id} className="net">
-            <LogoOrText logo={c.logo} label="" size={28} />
-            <b>{c.name}</b>
-            <span>{c.denom}</span>
-          </Link>))}
-      </div>) : <p className="muted">No networks here yet.</p>}
-  </>);
 }
 
 export function Home() {

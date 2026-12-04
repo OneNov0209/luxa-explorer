@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { HashRouter, Routes, Route, NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import { C, chains, selectChain } from './lib.js';
-import { Directory, Home, Block, Tx, Validators, Staking, Governance, Account, Ibc, ChainInfo } from './pages.jsx';
+import { Networks, Home, Block, Tx, Validators, Staking, Governance, Account, Ibc, ChainInfo } from './pages.jsx';
 import { Home as HomeIcon, BarChart3, Globe, Network, Info, Coins, Landmark } from 'lucide-react';
 import { KeplrButton } from './keplr.jsx';
 import Social from './Social.jsx';
@@ -68,7 +68,7 @@ function Shell() {
       <main>
         {unknown ? <p>Network not found. <Link to="/">See all networks</Link></p> : (
           <Routes>
-            <Route path="/" element={<Directory />} />
+            <Route path="/" element={<Networks chains={chains} onSelectChain={chain => selectChain(chain.id)} />} />
             <Route path="/:chain" element={<Home />} />
             <Route path="/:chain/block/:h" element={<Block />} />
             <Route path="/:chain/tx/:hash" element={<Tx />} />
