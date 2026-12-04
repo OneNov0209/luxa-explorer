@@ -294,26 +294,28 @@ tbody tr:hover .val-avatar{transform:scale(1.06);border-color:var(--ac);box-shad
 @media(max-width:680px){.qstake-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:440px){.qstake-grid{grid-template-columns:1fr}}
 
-/* ===== Pro Modal ===== */
-.promodal-backdrop{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,8,18,.76);backdrop-filter:blur(8px);animation:promodalFade .16s ease-out}
-@keyframes promodalFade{from{opacity:0}to{opacity:1}}
-.promodal-card{width:100%;max-width:440px;padding:22px;border:1px solid rgba(0,255,204,.35);border-radius:18px;background:linear-gradient(165deg,#0c1829,#07101d);box-shadow:0 24px 60px rgba(0,0,0,.65),0 0 28px rgba(0,255,204,.12);animation:promodalPop .18s ease-out}
-@keyframes promodalPop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
-.promodal-top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-.promodal-icon{width:40px;height:40px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border:1px solid rgba(0,255,204,.3);border-radius:12px;background:rgba(0,255,204,.1);color:var(--ac)}
-.promodal-titles{flex:1}
-.promodal-titles h3{margin:0;color:var(--tx);font-size:16px;font-weight:800}
-.promodal-titles span{color:var(--mut);font-size:12px}
-.promodal-close{width:30px;height:30px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--mut);font-size:13px;cursor:pointer}
-.promodal-close:hover{border-color:rgba(148,163,184,.5);color:var(--tx)}
-.promodal-msg{margin:0 0 14px;color:#cbd5e1;font-size:14px;line-height:1.55}
-.promodal-examples{margin-bottom:18px;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03)}
-.promodal-ex-label{margin-bottom:8px;color:var(--mut);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
-.promodal-chips{display:flex;flex-wrap:wrap;gap:6px}
-.promodal-chip{padding:4px 8px;border:1px solid rgba(0,255,204,.22);border-radius:6px;background:rgba(0,255,204,.08);color:var(--ac);font-size:12px}
-.promodal-actions{display:flex;justify-content:flex-end}
-.promodal-btn{padding:9px 20px;border:0;border-radius:10px;background:linear-gradient(90deg,var(--ac),var(--bl));color:#02131a;font-size:13px;font-weight:800;cursor:pointer;transition:transform .14s ease,filter .14s ease}
-.promodal-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+/* ===== LUXA Explorer Modern Modal ===== */
+.luxa-modal-backdrop{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,8,18,.78);backdrop-filter:blur(10px);font-family:'Poppins',system-ui,-apple-system,sans-serif;animation:luxaFadeIn .16s ease-out}
+@keyframes luxaFadeIn{from{opacity:0}to{opacity:1}}
+.luxa-modal-box{width:100%;max-width:500px;padding:26px;border:1px solid rgba(255,255,255,.1);border-radius:22px;background:linear-gradient(155deg,#0d192c 0%,#070e1a 100%);box-shadow:0 28px 70px rgba(0,0,0,.65);color:#f8fafc;animation:luxaModalSlide .18s ease-out}
+@keyframes luxaModalSlide{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.luxa-modal-header{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.luxa-modal-badge{width:44px;height:44px;display:flex;flex-shrink:0;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:linear-gradient(135deg,rgba(56,189,248,.18),rgba(0,255,204,.12));color:#38bdf8}
+.luxa-modal-heading{flex:1}
+.luxa-modal-kicker{display:block;margin-bottom:2px;color:#38bdf8;font-size:11.5px;font-weight:600;letter-spacing:.04em}
+.luxa-modal-heading h3{margin:0;color:#fff;font-size:19px;font-weight:700;letter-spacing:-.015em;line-height:1.25}
+.luxa-modal-x{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(255,255,255,.04);color:#94a3b8;font-family:'Poppins',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:all .15s ease}
+.luxa-modal-x:hover{background:rgba(255,255,255,.1);color:#fff}
+.luxa-modal-text{margin:0 0 18px;color:#cbd5e1;font-size:14px;font-weight:400;line-height:1.6}
+.luxa-modal-formats{margin-bottom:22px;padding:16px;border:1px solid rgba(255,255,255,.08);border-radius:16px;background:rgba(255,255,255,.03)}
+.luxa-modal-formats-title{margin-bottom:12px;color:#94a3b8;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.luxa-modal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.luxa-modal-item{padding:8px 11px;border:1px solid rgba(255,255,255,.07);border-radius:10px;background:rgba(15,23,42,.85)}
+.luxa-modal-item code{color:#e2e8f0;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12px;word-break:break-all}
+.luxa-modal-footer{display:flex;justify-content:flex-end}
+.luxa-modal-confirm{padding:10px 24px;border:0;border-radius:12px;background:#ccff00!important;color:#061018!important;font-family:'Poppins',sans-serif;font-size:13.5px;font-weight:700;cursor:pointer;box-shadow:0 6px 20px rgba(204,255,0,.24);transition:transform .15s ease,filter .15s ease}
+.luxa-modal-confirm:hover{filter:brightness(1.06);transform:translateY(-1px)}
+@media(max-width:520px){.luxa-modal-grid{grid-template-columns:1fr}.luxa-modal-box{padding:22px}}
 
 /* ===== ANODE-Inspired Contributors Page ===== */
 .anode-contrib-page{margin:22px 0 44px;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-style:normal}
@@ -349,6 +351,6 @@ tbody tr:hover .val-avatar{transform:scale(1.06);border-color:var(--ac);box-shad
 
 /* ===== Primary Buttons: Yellow-Lime Theme ===== */
 :root{--btn-yellow:#ccff00;--btn-yellow-hover:#d9ff33;--btn-yellow-ink:#061018}
-button,.btn,.kbtn,.connect-btn,.wallet-btn,.keplr-btn,.search-btn,.search-submit,.uptime-toggle-btn,.val-page-btn,.promodal-btn,.stake-btn,.qstake-btn,.val-refresh-btn,.gov-refresh{font-family:'Poppins',sans-serif;font-weight:700}
-.hero form button,form button,.connect-btn,.wallet-btn,.keplr-btn,.kbtn:not(.on),.search-btn,.search-submit,.uptime-toggle-btn,.val-page-btn,.val-refresh-btn,.promodal-btn,.stake-btn:not(.ghost),.qstake-btn.primary,.gov-refresh{background:var(--btn-yellow);color:var(--btn-yellow-ink);border:1px solid rgba(204,255,0,.75);box-shadow:0 4px 16px rgba(204,255,0,.22);transition:background-color .16s ease,transform .16s ease,box-shadow .16s ease}
-.hero form button:hover,form button:hover,.connect-btn:hover,.wallet-btn:hover,.keplr-btn:hover,.kbtn:not(.on):hover,.search-btn:hover,.search-submit:hover,.uptime-toggle-btn:hover,.val-page-btn:hover:not(:disabled),.val-refresh-btn:hover:not(:disabled),.promodal-btn:hover,.stake-btn:not(.ghost):hover,.qstake-btn.primary:hover,.gov-refresh:hover{background:var(--btn-yellow-hover);color:var(--btn-yellow-ink);transform:translateY(-1px);box-shadow:0 6px 22px rgba(204,255,0,.35)}
+button,.btn,.kbtn,.connect-btn,.wallet-btn,.keplr-btn,.search-btn,.search-submit,.uptime-toggle-btn,.val-page-btn,.luxa-modal-confirm,.stake-btn,.qstake-btn,.val-refresh-btn,.gov-refresh{font-family:'Poppins',sans-serif;font-weight:700}
+.hero form button,form button,.connect-btn,.wallet-btn,.keplr-btn,.kbtn:not(.on),.search-btn,.search-submit,.uptime-toggle-btn,.val-page-btn,.val-refresh-btn,.stake-btn:not(.ghost),.qstake-btn.primary,.gov-refresh{background:var(--btn-yellow);color:var(--btn-yellow-ink);border:1px solid rgba(204,255,0,.75);box-shadow:0 4px 16px rgba(204,255,0,.22);transition:background-color .16s ease,transform .16s ease,box-shadow .16s ease}
+.hero form button:hover,form button:hover,.connect-btn:hover,.wallet-btn:hover,.keplr-btn:hover,.kbtn:not(.on):hover,.search-btn:hover,.search-submit:hover,.uptime-toggle-btn:hover,.val-page-btn:hover:not(:disabled),.val-refresh-btn:hover:not(:disabled),.stake-btn:not(.ghost):hover,.qstake-btn.primary:hover,.gov-refresh:hover{background:var(--btn-yellow-hover);color:var(--btn-yellow-ink);transform:translateY(-1px);box-shadow:0 6px 22px rgba(204,255,0,.35)}
