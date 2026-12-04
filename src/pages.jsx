@@ -6,6 +6,7 @@ import { getValidatorLogo } from './validatorLogos.js';
 import { useKeplr } from './keplr.jsx';
 
 const UPTIME_PER_PAGE = 20;
+const VALIDATORS_PER_PAGE = 20;
 const need = (v, re) => { if (!re.test(v || '')) throw new Error('Invalid input'); return v; };
 const to = p => '/' + C.id + p;
 const decimalRewardToBaseUnits = amount => {
@@ -392,6 +393,7 @@ export function Validators() {
   const [query, setQuery] = useState(() => searchParams.get('q') || '');
   const [showUptime, setShowUptime] = useState(false);
   const [uptimePage, setUptimePage] = useState(1);
+  const [valPage, setValPage] = useState(1);
   const [uptimeRefresh, setUptimeRefresh] = useState(0);
   const [uptimeLoading, setUptimeLoading] = useState(false);
   const [uptimeRows, setUptimeRows] = useState([]);
@@ -405,6 +407,7 @@ export function Validators() {
 
   useEffect(() => {
     setUptimePage(1);
+    setValPage(1);
   }, [query, chain, showUptime]);
 
   const s = useApi(async () => (await api(BONDED)).validators.sort((a, b) => (BigInt(b.tokens) > BigInt(a.tokens) ? 1 : -1)), [chain]);
@@ -544,12 +547,18 @@ export function Validators() {
       const total = v.reduce((t, x) => t + BigInt(x.tokens), 0n) || 1n;
       const maxTokens = v.length ? BigInt(v[0].tokens) : 0n;
       const rankByAddress = new Map(v.map((validator, index) => [validator.operator_address, index + 1]));
-      const filtered = validatorQuery
+      const filteredValidators = validatorQuery
         ? v.filter(validator => {
           const moniker = validator.description?.moniker || '';
           return `${moniker} ${validator.operator_address}`.toLowerCase().includes(validatorQuery.toLowerCase());
         })
         : v;
+      const totalValPages = Math.max(1, Math.ceil(filteredValidators.length / VALIDATORS_PER_PAGE));
+      const safeValPage = Math.min(valPage, totalValPages);
+      const pagedValidators = filteredValidators.slice(
+        (safeValPage - 1) * VALIDATORS_PER_PAGE,
+        safeValPage * VALIDATORS_PER_PAGE,
+      );
       const filteredUptime = uptimeRows.filter(row =>
         !validatorQuery || `${row.moniker} ${row.operatorAddress}`.toLowerCase().includes(validatorQuery.toLowerCase()),
       );
@@ -561,7 +570,7 @@ export function Validators() {
       );
       const vpHeader = <>Voting power (<LogoOrText logo={C.logo} label={C.display} size={15} />)</>;
       return (<>
-        <h2>Active validators ({validatorQuery ? `${filtered.length} of ${v.length}` : v.length})</h2>
+        <h2>Active validators ({validatorQuery ? `${filteredValidators.length} of ${v.length}` : v.length})</h2>
         <div className="val-toolbar">
           <input
             type="search"
@@ -665,38 +674,65 @@ export function Validators() {
               <p className="muted">No validators match “{validatorQuery}”.</p>
             )}
           </section>
-        ) : filtered.length > 0 ? <Table
-          head={['#', 'Validator', vpHeader, 'Share', '', 'Commission', 'Status']}
-          rows={filtered.map(x => {
-            const pct = Number((BigInt(x.tokens) * 10000n) / total) / 100;
-            const barPct = maxTokens > 0n ? Number((BigInt(x.tokens) * 10000n) / maxTokens) / 100 : 0;
-            const moniker = x.description?.moniker || 'Unnamed Validator';
-            const identity = x.description?.identity || '';
+        ) : filteredValidators.length > 0 ? (
+          <>
+            <Table
+              head={['#', 'Validator', vpHeader, 'Share', '', 'Commission', 'Status']}
+              rows={pagedValidators.map(x => {
+                const pct = Number((BigInt(x.tokens) * 10000n) / total) / 100;
+                const barPct = maxTokens > 0n ? Number((BigInt(x.tokens) * 10000n) / maxTokens) / 100 : 0;
+                const moniker = x.description?.moniker || 'Unnamed Validator';
+                const identity = x.description?.identity || '';
 
-            return [
-              <span className="val-rank">#{rankByAddress.get(x.operator_address)}</span>,
-              <div className="val-cell">
-                <ValidatorAvatar
-                  moniker={moniker}
-                  identity={identity}
-                  customSrc={getValidatorLogo(x)}
-                  size={36}
-                />
-                <div className="val-meta">
-                  <span className="val-name">{moniker}</span>
-                  <code className="val-addr">{short(x.operator_address, 12)}</code>
-                </div>
-              </div>,
-              <span title={`${fmt(x.tokens)} ${C.display}`}>{fmtCompact(x.tokens)}</span>,
-              <span className="val-share">{pct.toFixed(2)}%</span>,
-              <div className="bar"><i style={{ width: barPct + '%' }} /></div>,
-              <span className="val-comm">{(Number(x.commission.commission_rates.rate) * 100).toFixed(1)}%</span>,
-              x.jailed
-                ? <span className="pill bad">Jailed</span>
-                : <span className="pill ok">Active</span>,
-            ];
-          })}
-        /> : <p className="muted">No validators match “{validatorQuery}”.</p>}
+                return [
+                  <span className="val-rank">#{rankByAddress.get(x.operator_address)}</span>,
+                  <div className="val-cell">
+                    <ValidatorAvatar
+                      moniker={moniker}
+                      identity={identity}
+                      customSrc={getValidatorLogo(x)}
+                      size={36}
+                    />
+                    <div className="val-meta">
+                      <span className="val-name">{moniker}</span>
+                      <code className="val-addr">{short(x.operator_address, 12)}</code>
+                    </div>
+                  </div>,
+                  <span title={`${fmt(x.tokens)} ${C.display}`}>{fmtCompact(x.tokens)}</span>,
+                  <span className="val-share">{pct.toFixed(2)}%</span>,
+                  <div className="bar"><i style={{ width: barPct + '%' }} /></div>,
+                  <span className="val-comm">{(Number(x.commission.commission_rates.rate) * 100).toFixed(1)}%</span>,
+                  x.jailed
+                    ? <span className="pill bad">Jailed</span>
+                    : <span className="pill ok">Active</span>,
+                ];
+              })}
+            />
+            {totalValPages > 1 && (
+              <div className="val-uptime-pager">
+                <button
+                  type="button"
+                  className="val-page-btn"
+                  onClick={() => setValPage(page => Math.max(1, page - 1))}
+                  disabled={safeValPage <= 1}
+                >
+                  ← Prev
+                </button>
+                <span className="val-page-info">
+                  Page <strong>{safeValPage}</strong> of <strong>{totalValPages}</strong> ({filteredValidators.length} validators)
+                </span>
+                <button
+                  type="button"
+                  className="val-page-btn"
+                  onClick={() => setValPage(page => Math.min(totalValPages, page + 1))}
+                  disabled={safeValPage >= totalValPages}
+                >
+                  Next →
+                </button>
+              </div>
+            )}
+          </>
+        ) : <p className="muted">No validators match “{validatorQuery}”.</p>}
       </>);
     }}</Load>
   );

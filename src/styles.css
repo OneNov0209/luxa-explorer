@@ -346,3 +346,9 @@ tbody tr:hover .val-avatar{transform:scale(1.06);border-color:var(--ac);box-shad
   .anode-contrib-grid{grid-template-columns:1fr}
   .anode-hero-card{padding:24px 16px}
 }
+
+/* ===== Primary Buttons: Yellow-Lime Theme ===== */
+:root{--btn-yellow:#ccff00;--btn-yellow-hover:#d9ff33;--btn-yellow-ink:#061018}
+button,.btn,.kbtn,.connect-btn,.wallet-btn,.keplr-btn,.search-btn,.search-submit,.uptime-toggle-btn,.val-page-btn,.promodal-btn,.stake-btn,.qstake-btn,.val-refresh-btn,.gov-refresh{font-family:'Poppins',sans-serif;font-weight:700}
+.hero form button,form button,.connect-btn,.wallet-btn,.keplr-btn,.kbtn:not(.on),.search-btn,.search-submit,.uptime-toggle-btn,.val-page-btn,.val-refresh-btn,.promodal-btn,.stake-btn:not(.ghost),.qstake-btn.primary,.gov-refresh{background:var(--btn-yellow);color:var(--btn-yellow-ink);border:1px solid rgba(204,255,0,.75);box-shadow:0 4px 16px rgba(204,255,0,.22);transition:background-color .16s ease,transform .16s ease,box-shadow .16s ease}
+.hero form button:hover,form button:hover,.connect-btn:hover,.wallet-btn:hover,.keplr-btn:hover,.kbtn:not(.on):hover,.search-btn:hover,.search-submit:hover,.uptime-toggle-btn:hover,.val-page-btn:hover:not(:disabled),.val-refresh-btn:hover:not(:disabled),.promodal-btn:hover,.stake-btn:not(.ghost):hover,.qstake-btn.primary:hover,.gov-refresh:hover{background:var(--btn-yellow-hover);color:var(--btn-yellow-ink);transform:translateY(-1px);box-shadow:0 6px 22px rgba(204,255,0,.35)}
