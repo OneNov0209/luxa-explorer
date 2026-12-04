@@ -10,3 +10,9 @@ jobs:
           node-version: 20
       - run: npm install
       - run: npm run build
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate chains.json
+        run: python scripts/validate_chains.py
