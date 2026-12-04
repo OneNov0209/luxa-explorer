@@ -154,7 +154,7 @@ export function Networks({ chains: networkList = chains, onSelectChain } = {}) {
                 {isTestnet && <span className="qstake-badge-test">Testnet</span>}
                 <div className="qstake-avatar-wrap">
                   <img
-                    src={chain.logo || '/android-chrome-512x512.png'}
+                    src={chain.logo || '/logo_luxa.png'}
                     alt={chain.name}
                     width={76}
                     height={76}
