@@ -9,7 +9,8 @@ Open-source, zero-backend block explorer for the **LUXA Network (`luxa-1`)** and
 **Key Features:**
 - **Live Network Dashboard:** Chain metadata strip, live block height, average block time, active validators, total supply, bonded/not-bonded tokens (`K`/`M`/`B` compact formatting with full-precision tooltips), and real-time recent block stream.
 - **Full Chain Inspection:** Blocks, transactions (messages, memos, gas, error logs), active validators with voting-power distribution bars, accounts (native & IBC-resolved balances, delegations), and live IBC channels with counterparty resolution.
-- **Keplr Wallet Integration:** One-click chain suggestion (`experimentalSuggestChain`), wallet connection, balance preview, and quick account lookup.
+- **Keplr Wallet Integration:** One-click chain suggestion (`experimentalSuggestChain`), wallet connection, balance preview, quick account lookup, and staking actions (delegate, undelegate, and claim rewards).
+- **Governance:** Browse and filter proposals, review vote tallies, and submit votes through Keplr using the chain's available governance API.
 - **Developer & CI Tooling:** Gradual TypeScript support (`src/types/chain.ts`) and an automated Python schema/logo/endpoint validator (`scripts/validate_chains.py`).
 
 ## Run locally
@@ -66,11 +67,11 @@ Replace the example values with the network's details and add its logo to `publi
 ## Roadmap
 
 - [x] Home, blocks, transactions, validators, accounts, IBC channels
+- [x] Governance proposals, vote tallies, and Keplr voting
 - [x] Multi-chain directory (Mainnet/Testnet) & Keplr wallet integration
 - [x] TypeScript interfaces (`src/types/chain.ts`) & Python `chains.json` CI validator
 - [ ] Migrate remaining `.js`/`.jsx` modules (`lib.js`, `keplr.jsx`, `pages.jsx`) to TypeScript
 - [ ] CosmWasm contracts viewer
-- [ ] Governance proposals
 - [ ] Six interface languages (i18n)
 - [ ] Voting-power history chart
 
@@ -80,7 +81,7 @@ Replace the example values with the network's details and add its logo to `publi
 
 - **Add Your Public RPC/LCD Endpoints or Network:** Fork this repository, update `chains.json` with your CORS-enabled LCD/RPC endpoints (plus a logo in `public/logos/`), run `python scripts/validate_chains.py`, and open a Pull Request.
 - **Host a Validator Mirror:** Deploy your own instance on Cloudflare Pages, Vercel, or Netlify (`npm run build` → `dist/`) and share your mirror URL in our community channels.
-- **Build Roadmap Features & TypeScript Migrations:** Pick an open `good first issue` or a feature from the **Roadmap** above (TypeScript migration, Governance proposals, CosmWasm contract viewer, multi-language i18n, or voting-power charts) and submit a PR.
+- **Build Roadmap Features & TypeScript Migrations:** Pick an open `good first issue` or a feature from the **Roadmap** above (TypeScript migration, CosmWasm contract viewer, multi-language i18n, or voting-power charts) and submit a PR.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, CORS requirements, and Pull Request guidelines.
 

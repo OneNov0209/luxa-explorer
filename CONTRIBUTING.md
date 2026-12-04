@@ -22,7 +22,7 @@ Thank you for contributing to open-source, zero-backend infrastructure for the *
 ### 3. Implement Roadmap Features
 
 - **CosmWasm Contracts:** Code ID browser, contract state/query explorer, and execution history.
-- **Governance Proposals:** Active/past proposal list, tally progress bars, deposit status, and vote breakdown.
+- **Governance Improvements:** Expand proposal details, deposit information, vote breakdowns, and support for additional Cosmos SDK governance versions.
 - **Internationalization (i18n):** Multi-language UI support (English, Arabic, French, Spanish, Russian, and Turkish), including RTL layout support where applicable.
 - **Validator Analytics:** Voting-power history charts, uptime/missed-blocks tracking, and commission breakdown.
 

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { HashRouter, Routes, Route, NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import { C, chains, selectChain } from './lib.js';
-import { Directory, Home, Block, Tx, Validators, Account, Ibc } from './pages.jsx';
-import { Home as HomeIcon, BarChart3, Globe, Network } from 'lucide-react';
+import { Directory, Home, Block, Tx, Validators, Staking, Governance, Account, Ibc, ChainInfo } from './pages.jsx';
+import { Home as HomeIcon, BarChart3, Globe, Network, Info, Coins, Landmark } from 'lucide-react';
 import { KeplrButton } from './keplr.jsx';
 import Social from './Social.jsx';
 
@@ -11,6 +11,7 @@ function Shell() {
   const { pathname } = useLocation();
   const seg = pathname.split('/').filter(Boolean);
   const unknown = seg[0] && !chains.some(c => c.id === seg[0]);
+  const to = path => '/' + C.id + path;
   selectChain(seg[0]); // the first URL segment picks the chain, e.g. #/luxa/validators
   const [q, setQ] = useState('');
   const [logoOk, setLogoOk] = useState(true);
@@ -42,7 +43,10 @@ function Shell() {
           <NavLink to={'/' + C.id} end><HomeIcon size={16} /> Home</NavLink>
           <NavLink to="/" end><Globe size={16} /> Networks</NavLink>
           <NavLink to={`/${C.id}/validators`}><BarChart3 size={16} /> Validators</NavLink>
+          <NavLink to={to('/staking')}><Coins size={16} /> Staking</NavLink>
+          <NavLink to={to('/governance')}><Landmark size={16} /> Governance</NavLink>
           <NavLink to={`/${C.id}/ibc`}><Network size={16} /> IBC</NavLink>
+          <NavLink to={to('/info')}><Info size={16} /> Info</NavLink>
         </nav>
         <KeplrButton />
         <button id="theme" aria-label="Switch theme" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>◐</button>
@@ -69,8 +73,11 @@ function Shell() {
             <Route path="/:chain/block/:h" element={<Block />} />
             <Route path="/:chain/tx/:hash" element={<Tx />} />
             <Route path="/:chain/validators" element={<Validators />} />
+            <Route path="/:chain/staking" element={<Staking />} />
+            <Route path="/:chain/governance" element={<Governance />} />
             <Route path="/:chain/account/:addr" element={<Account />} />
             <Route path="/:chain/ibc" element={<Ibc />} />
+            <Route path="/:chain/info" element={<ChainInfo />} />
             <Route path="*" element={<p>Page not found.</p>} />
           </Routes>)}
       </main>

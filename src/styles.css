@@ -78,6 +78,48 @@ footer{font-size:13px}
 #theme{margin-left:0}
 .kbtn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(90deg,var(--ac),var(--bl));color:#02131a;border:0;border-radius:999px;padding:9px 16px;font-weight:700;cursor:pointer;margin-left:auto}
 .kbtn.on{background:var(--card);color:var(--tx);border:1px solid var(--line)}
+
+/* ===== Governance ===== */
+.gov-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:24px 0 16px}
+.gov-stats{margin-bottom:20px}
+.gov-controls{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.gov-search{width:100%;min-height:44px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.gov-tabs{display:flex;flex-wrap:wrap;width:max-content;max-width:100%;margin:0}
+.gov-list{display:grid;gap:14px}
+.gov-proposal{min-width:0;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 12px 40px -24px #000}
+.gov-proposal-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.gov-title-wrap{display:flex;align-items:baseline;gap:10px;min-width:0}
+.gov-title-wrap h3{margin:0;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+.gov-id{flex:0 0 auto;color:var(--ac);font-weight:800;font-variant-numeric:tabular-nums}
+.gov-badges{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.gov-status,.gov-type{display:inline-flex;padding:3px 9px;border:1px solid var(--line);border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+.gov-status-voting{color:var(--ok);background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.25)}
+.gov-status-passed{color:var(--bl);background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.25)}
+.gov-status-rejected{color:var(--bad);background:rgba(248,113,113,.12);border-color:rgba(248,113,113,.25)}
+.gov-status-deposit,.gov-status-other{color:var(--mut);background:var(--card)}
+.gov-type{color:var(--mut);max-width:210px;overflow:hidden;text-overflow:ellipsis}
+.gov-description{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:10px 0 16px;color:var(--mut);font-size:13px;overflow-wrap:anywhere}
+.gov-tally-head,.gov-tally-labels{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.gov-tally-head{margin-bottom:7px;font-size:12px;font-weight:700}
+.gov-tally-head span:last-child{color:var(--mut);font-variant-numeric:tabular-nums}
+.gov-tally{display:flex;height:9px;overflow:hidden;border-radius:999px;background:var(--line)}
+.gov-tally i{display:block;height:100%;min-width:0}
+.gov-yes{background:#34d399}.gov-no{background:#f87171}.gov-veto{background:#a78bfa}.gov-abstain{background:#8196ad}
+.gov-tally-labels{justify-content:flex-start;flex-wrap:wrap;margin-top:8px;color:var(--mut);font-size:11px}
+.gov-tally-labels span{display:inline-flex;align-items:center;gap:5px}
+.gov-tally-labels i{width:7px;height:7px;border-radius:50%}
+.gov-yes-dot{background:#34d399}.gov-no-dot{background:#f87171}.gov-veto-dot{background:#a78bfa}.gov-abstain-dot{background:#8196ad}
+.gov-tally-error{margin:8px 0 0;color:var(--bad);font-size:11px;overflow-wrap:anywhere}
+.gov-vote-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.gov-vote-actions .stake-btn{min-width:82px}
+.gov-warning{padding:10px 12px;border:1px solid rgba(248,113,113,.25);border-radius:10px;background:rgba(248,113,113,.08);color:var(--bad);font-size:13px;overflow-wrap:anywhere}
+.gov-api-note{margin-top:14px;color:var(--mut);font-size:11px;text-align:right}
+@media(max-width:640px){
+  .gov-head,.gov-proposal-top{align-items:flex-start;flex-direction:column}
+  .gov-badges{justify-content:flex-start}
+  .gov-tabs{width:100%}
+  .gov-tabs button{padding:7px 10px}
+}
 .kbtn:disabled{opacity:.6;cursor:wait}
 .kwrap{position:relative;margin-left:auto}
 .kmenu{position:absolute;right:0;top:calc(100% + 8px);min-width:230px;display:flex;flex-direction:column;gap:2px;padding:10px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 50px -20px #000;z-index:20}
@@ -101,6 +143,16 @@ button.net{font:inherit;cursor:pointer}.net.cur{border-color:var(--ac)}
 .b-tile:hover{transform:translateY(-2px);border-color:var(--ac);text-decoration:none}
 .b-h{font-weight:700;font-size:13.5px;color:var(--bl)}
 .b-meta{font-size:11.5px;color:var(--mut)}
+.val-rank{font-weight:700;color:var(--mut);font-variant-numeric:tabular-nums}
+.val-cell{display:inline-flex;align-items:center;gap:12px;text-align:left}
+.val-avatar{flex:0 0 auto;border-radius:50%;object-fit:cover;border:1.5px solid rgba(0,255,204,.35);box-shadow:0 0 14px rgba(0,255,204,.16);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+tbody tr:hover .val-avatar{transform:scale(1.06);border-color:var(--ac);box-shadow:0 0 18px rgba(0,255,204,.35)}
+.val-fallback{display:inline-flex;align-items:center;justify-content:center;font-weight:800;color:#03141a;letter-spacing:.02em}
+.val-meta{display:flex;flex-direction:column;line-height:1.25}
+.val-name{font-weight:700;color:var(--tx);font-size:14.5px}
+.val-addr{font-size:11.5px;color:var(--mut);background:none;padding:0;margin-top:2px}
+.val-share{font-weight:600;color:#bae6fd;font-variant-numeric:tabular-nums}
+.val-comm{font-weight:700;color:var(--ac);font-variant-numeric:tabular-nums}
 
 /* ===== Social icons ===== */
 .social{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:16px}
@@ -123,3 +175,9 @@ button.net{font:inherit;cursor:pointer}.net.cur{border-color:var(--ac)}
 .tx-chip{display:inline-flex;align-items:center;justify-content:center;min-width:28px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--mut);background:rgba(129,150,173,.12);border:1px solid rgba(129,150,173,.2)}
 .tx-chip.has-tx{color:#031819;background:linear-gradient(90deg,var(--ac),var(--bl));border-color:transparent;box-shadow:0 0 14px rgba(0,255,204,.32)}
 .prop-code{display:inline-block;padding:3px 9px;border-radius:8px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;color:#bae6fd;background:rgba(56,189,248,.09);border:1px solid rgba(56,189,248,.18)}
+.info-head{display:flex;align-items:center;gap:14px;margin:24px 0 16px;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.stake-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin:24px 0 18px}
+.stake-btn{background:linear-gradient(90deg,var(--ac),var(--bl));color:#02131a;border:0;border-radius:999px;padding:6px 14px;font-size:12.5px;font-weight:700;cursor:pointer;transition:transform .15s,filter .15s}
+.stake-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.stake-btn.ghost{background:var(--card);color:var(--tx);border:1px solid var(--line)}
+.stake-btn:disabled{opacity:.6;cursor:not-allowed;transform:none}

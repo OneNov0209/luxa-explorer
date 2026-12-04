@@ -1,10 +1,61 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { C, chains, BONDED, api, fmt, fmtCompact, short, ago, types, ibcDenom, useApi } from './lib.js';
-import { Card, Pill, Copy, Table, Load } from './ui.jsx';
+import { Card, Pill, Copy, Table, Load, ValidatorAvatar } from './ui.jsx';
+import { ottieniLogoValidatore } from './validatorLogos.js';
+import { useKeplr } from './keplr.jsx';
 
 const need = (v, re) => { if (!re.test(v || '')) throw new Error('Invalid input'); return v; };
 const to = p => '/' + C.id + p;
+const decimalRewardToBaseUnits = amount => {
+  const decimals = C.decimals ?? 6;
+  const match = /^(\d+)(?:\.(\d+))?$/.exec(String(amount));
+  if (!match) throw new Error('Invalid staking reward amount');
+  const fraction = (match[2] || '').slice(0, decimals).padEnd(decimals, '0');
+  return BigInt(match[1]) * 10n ** BigInt(decimals) + BigInt(fraction || '0');
+};
+
+function normalizeProposal(proposal, govVersion, liveTally, tallyError) {
+  const id = String(proposal.id ?? proposal.proposal_id ?? '0');
+  const rawStatus = String(proposal.status || '');
+  let status = 'Other';
+  if (rawStatus.includes('VOTING')) status = 'Voting';
+  else if (rawStatus.includes('PASSED')) status = 'Passed';
+  else if (rawStatus.includes('REJECTED') || rawStatus.includes('FAILED')) status = 'Rejected';
+  else if (rawStatus.includes('DEPOSIT')) status = 'Deposit';
+
+  const firstMessage = Array.isArray(proposal.messages) && proposal.messages[0]
+    ? proposal.messages[0]
+    : null;
+  const content = proposal.content || firstMessage?.content || firstMessage || {};
+  const rawType = content['@type'] || firstMessage?.['@type'] || '';
+  const typeLabel = rawType ? String(rawType).split('.').pop() : 'Proposal';
+  const title = String(proposal.title || content.title || `Proposal #${id}`);
+  const summary = String(proposal.summary || content.description || 'No description available');
+
+  const tally = liveTally || proposal.final_tally_result || {};
+  const yes = BigInt(tally.yes_count ?? tally.yes ?? 0);
+  const no = BigInt(tally.no_count ?? tally.no ?? 0);
+  const veto = BigInt(tally.no_with_veto_count ?? tally.no_with_veto ?? 0);
+  const abstain = BigInt(tally.abstain_count ?? tally.abstain ?? 0);
+  const totalVotes = yes + no + veto + abstain;
+  const percentOf = value => (totalVotes > 0n ? Number((value * 10000n) / totalVotes) / 100 : 0);
+
+  return {
+    id,
+    status,
+    typeLabel,
+    title,
+    summary,
+    govVersion,
+    tallyError,
+    totalVotes,
+    yesPct: percentOf(yes),
+    noPct: percentOf(no),
+    vetoPct: percentOf(veto),
+    abstainPct: percentOf(abstain),
+  };
+}
 
 function LogoOrText({ logo, label, size = 18 }) {
   const [failed, setFailed] = useState(false);
@@ -235,12 +286,38 @@ export function Validators() {
       const vpHeader = <>Voting power (<LogoOrText logo={C.logo} label={C.display} size={15} />)</>;
       return (<>
         <h2>Active validators ({v.length})</h2>
-        <Table head={['#', 'Moniker', vpHeader, 'Share', '', 'Commission', 'Jailed']} rows={v.map((x, i) => {
-          const pct = Number((BigInt(x.tokens) * 10000n) / total) / 100;
-          const barPct = maxTokens > 0n ? Number((BigInt(x.tokens) * 10000n) / maxTokens) / 100 : 0;
-          return [i + 1, x.description.moniker, fmt(x.tokens), pct + '%', <div className="bar"><i style={{ width: barPct + '%' }} /></div>,
-            (Number(x.commission.commission_rates.rate) * 100).toFixed(1) + '%', x.jailed ? 'yes' : 'no'];
-        })} />
+        <Table
+          head={['#', 'Validator', vpHeader, 'Share', '', 'Commission', 'Status']}
+          rows={v.map((x, i) => {
+            const pct = Number((BigInt(x.tokens) * 10000n) / total) / 100;
+            const barPct = maxTokens > 0n ? Number((BigInt(x.tokens) * 10000n) / maxTokens) / 100 : 0;
+            const moniker = x.description?.moniker || 'Unnamed Validator';
+            const identity = x.description?.identity || '';
+
+            return [
+              <span className="val-rank">#{i + 1}</span>,
+              <div className="val-cell">
+                <ValidatorAvatar
+                  moniker={moniker}
+                  identity={identity}
+                  customSrc={ottieniLogoValidatore(x)}
+                  size={36}
+                />
+                <div className="val-meta">
+                  <span className="val-name">{moniker}</span>
+                  <code className="val-addr">{short(x.operator_address, 12)}</code>
+                </div>
+              </div>,
+              <span title={`${fmt(x.tokens)} ${C.display}`}>{fmtCompact(x.tokens)}</span>,
+              <span className="val-share">{pct.toFixed(2)}%</span>,
+              <div className="bar"><i style={{ width: barPct + '%' }} /></div>,
+              <span className="val-comm">{(Number(x.commission.commission_rates.rate) * 100).toFixed(1)}%</span>,
+              x.jailed
+                ? <span className="pill bad">Jailed</span>
+                : <span className="pill ok">Active</span>,
+            ];
+          })}
+        />
       </>);
     }}</Load>
   );
@@ -318,5 +395,477 @@ export function Ibc() {
           ])} />
       </>);
     }}</Load>
+  );
+}
+
+export function Staking() {
+  const { chain } = useParams();
+  const { acct, connect: connectWallet, busy: walletBusy } = useKeplr();
+  const wallet = acct?.id === C.id ? acct.address : '';
+  const [modal, setModal] = useState(null);
+  const [amount, setAmount] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState(null);
+  const [tick, setTick] = useState(0);
+
+  const s = useApi(async () => {
+    const valsRes = await api(BONDED);
+    const validators = (valsRes.validators || []).sort((a, b) => {
+      const aTokens = BigInt(a.tokens);
+      const bTokens = BigInt(b.tokens);
+      return bTokens > aTokens ? 1 : bTokens < aTokens ? -1 : 0;
+    });
+
+    if (!wallet) return { validators, balance: 0n, delegations: [], rewards: 0n };
+
+    const [balRes, delRes, rewRes] = await Promise.all([
+      api(`/cosmos/bank/v1beta1/balances/${wallet}`),
+      api(`/cosmos/staking/v1beta1/delegations/${wallet}`),
+      api(`/cosmos/distribution/v1beta1/delegators/${wallet}/rewards`),
+    ]);
+    const balance = (balRes.balances || []).find(coin => coin.denom === C.denom);
+    const reward = (rewRes.total || []).find(coin => coin.denom === C.denom);
+
+    return {
+      validators,
+      balance: BigInt(balance?.amount || '0'),
+      delegations: delRes.delegation_responses || [],
+      rewards: reward ? decimalRewardToBaseUnits(reward.amount) : 0n,
+    };
+  }, [chain, wallet, tick]);
+
+  const handleSubmit = async event => {
+    event.preventDefault();
+    if (!modal || !wallet) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const { sendStakeTx, toBaseUnits } = await import('./stakingTx.js');
+      const amountUnits = BigInt(toBaseUnits(amount));
+      if (amountUnits > modal.maxAmount) {
+        throw new Error('Amount exceeds the available balance or delegation.');
+      }
+      const txHash = await sendStakeTx({
+        type: modal.mode,
+        validatorAddress: modal.val.operator_address,
+        amount,
+        expectedDelegator: wallet,
+      });
+      setNotice({ ok: true, text: `Success! Tx: ${short(txHash, 10)}` });
+      setModal(null);
+      setAmount('');
+      setTick(value => value + 1);
+    } catch (error) {
+      setNotice({ ok: false, text: error instanceof Error ? error.message : String(error) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleClaimAll = async delegations => {
+    const allValidators = delegations.map(item => item.delegation.validator_address).filter(Boolean);
+    if (!allValidators.length || !wallet) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const { sendStakeTx } = await import('./stakingTx.js');
+      const txHash = await sendStakeTx({
+        type: 'claim',
+        allValidators,
+        expectedDelegator: wallet,
+      });
+      setNotice({ ok: true, text: `Rewards claimed! Tx: ${short(txHash, 10)}` });
+      setTick(value => value + 1);
+    } catch (error) {
+      setNotice({ ok: false, text: error instanceof Error ? error.message : String(error) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Load s={s}>{({ validators, balance, delegations, rewards }) => {
+      const stakedMap = new Map(
+        delegations.map(item => [item.delegation.validator_address, BigInt(item.balance.amount)])
+      );
+      const totalStaked = delegations.reduce((total, item) => total + BigInt(item.balance.amount), 0n);
+
+      return (<>
+        <div className="stake-head">
+          <div>
+            <h2 style={{ margin: 0 }}>Staking — {C.name}</h2>
+            <p className="muted" style={{ margin: '4px 0 0' }}>
+              Delegate {C.display} directly via Keplr and earn staking rewards
+            </p>
+          </div>
+          {!wallet ? (
+            <button className="kbtn" disabled={walletBusy} onClick={() => connectWallet(C)}>
+              {walletBusy ? 'Connecting…' : 'Connect Keplr to Stake'}
+            </button>
+          ) : (
+            <button
+              className="kbtn"
+              disabled={busy || rewards === 0n || !delegations.length}
+              onClick={() => handleClaimAll(delegations)}
+            >
+              {busy ? 'Signing…' : `Claim Rewards (${fmtCompact(rewards)} ${C.display})`}
+            </button>
+          )}
+        </div>
+
+        {notice && (
+          <p className={notice.ok ? 'pill ok' : 'pill bad'} style={{ display: 'inline-block', marginBottom: 14 }}>
+            {notice.text}
+          </p>
+        )}
+
+        <div className="cards">
+          <Card k="Available Balance" v={`${fmtCompact(balance)} ${C.display}`} hint={wallet ? short(wallet, 10) : 'Connect wallet'} />
+          <Card k="Your Staked" v={`${fmtCompact(totalStaked)} ${C.display}`} hint={`${delegations.length} active delegation(s)`} />
+          <Card k="Pending Rewards" v={`${fmtCompact(rewards)} ${C.display}`} hint="Available to claim" />
+        </div>
+
+        <h2>Choose a Validator</h2>
+        <Table
+          head={['#', 'Validator', 'Voting Power', 'Commission', 'Your Stake', 'Action']}
+          rows={validators.map((validator, index) => {
+            const myStake = stakedMap.get(validator.operator_address) || 0n;
+            const moniker = validator.description?.moniker || 'Validator';
+            return [
+              index + 1,
+              <div className="val-cell">
+                <ValidatorAvatar
+                  moniker={moniker}
+                  identity={validator.description?.identity}
+                  customSrc={ottieniLogoValidatore(validator)}
+                  size={32}
+                />
+                <span className="val-name">{moniker}</span>
+              </div>,
+              `${fmtCompact(validator.tokens)} ${C.display}`,
+              `${(Number(validator.commission.commission_rates.rate) * 100).toFixed(1)}%`,
+              myStake > 0n ? <b>{fmtCompact(myStake)} {C.display}</b> : <span className="muted">0</span>,
+              <div style={{ display: 'inline-flex', gap: 6 }}>
+                <button
+                  className="stake-btn"
+                  disabled={busy || walletBusy}
+                  onClick={() => wallet
+                    ? setModal({ mode: 'delegate', val: validator, maxAmount: balance })
+                    : connectWallet(C)}
+                >
+                  {wallet ? 'Delegate' : 'Connect'}
+                </button>
+                {myStake > 0n && wallet && (
+                  <button
+                    className="stake-btn ghost"
+                    disabled={busy || walletBusy}
+                    onClick={() => setModal({ mode: 'undelegate', val: validator, maxAmount: myStake })}
+                  >
+                    Undelegate
+                  </button>
+                )}
+              </div>,
+            ];
+          })}
+        />
+
+        {modal && (
+          <div className="modal" onClick={() => !busy && setModal(null)}>
+            <div className="sheet" style={{ maxWidth: 440 }} onClick={event => event.stopPropagation()}>
+              <button className="x" onClick={() => !busy && setModal(null)}>✕</button>
+              <h2 style={{ marginTop: 0, textTransform: 'capitalize' }}>
+                {modal.mode} — {modal.val.description?.moniker || 'Validator'}
+              </h2>
+              <p className="muted">
+                {modal.mode === 'delegate' ? 'Available' : 'Delegated'}: <b>{fmt(modal.maxAmount)} {C.display}</b>
+              </p>
+              <form onSubmit={handleSubmit} style={{ marginTop: 12 }}>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  placeholder={`Amount in ${C.display}`}
+                  value={amount}
+                  onChange={event => setAmount(event.target.value)}
+                  required
+                />
+                <button type="button" className="stake-btn ghost" onClick={() => setAmount(fmt(modal.maxAmount).replace(/,/g, ''))}>
+                  Max
+                </button>
+                <button type="submit" disabled={busy}>
+                  {busy ? 'Signing…' : modal.mode === 'delegate' ? 'Confirm Delegate' : 'Confirm Undelegate'}
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
+      </>);
+    }}</Load>
+  );
+}
+
+export function Governance() {
+  const { chain } = useParams();
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('All');
+  const [votingId, setVotingId] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [tick, setTick] = useState(0);
+
+  const s = useApi(async () => {
+    let response;
+    let govVersion = 'v1';
+    try {
+      response = await api('/cosmos/gov/v1/proposals?pagination.limit=100&pagination.reverse=true');
+    } catch (error) {
+      if (!(error instanceof Error) || !/^404(?:\s|$)/.test(error.message)) throw error;
+      govVersion = 'v1beta1';
+      response = await api('/cosmos/gov/v1beta1/proposals?pagination.limit=100&pagination.reverse=true');
+    }
+
+    if (!Array.isArray(response.proposals)) {
+      throw new Error('Governance API returned an invalid proposals list');
+    }
+    const activeProposals = response.proposals.filter(proposal =>
+      String(proposal.status || '').includes('VOTING')
+    );
+    const liveTallies = await Promise.all(activeProposals.map(async proposal => {
+      const id = String(proposal.id ?? proposal.proposal_id ?? '0');
+      try {
+        const tallyResponse = await api(`/cosmos/gov/${govVersion}/proposals/${id}/tally`);
+        const tally = tallyResponse.tally || tallyResponse.tally_result;
+        if (!tally) throw new Error('Governance tally response did not include tally data');
+        return { id, tally, error: null };
+      } catch (error) {
+        return { id, tally: null, error: error instanceof Error ? error.message : String(error) };
+      }
+    }));
+    const tallyById = new Map(liveTallies.map(result => [result.id, result]));
+    const proposals = response.proposals
+      .map(proposal => {
+        const id = String(proposal.id ?? proposal.proposal_id ?? '0');
+        const liveTally = tallyById.get(id);
+        return normalizeProposal(proposal, govVersion, liveTally?.tally, liveTally?.error);
+      })
+      .sort((a, b) => {
+        const left = BigInt(a.id);
+        const right = BigInt(b.id);
+        return left > right ? -1 : left < right ? 1 : 0;
+      });
+
+    let bondedTokens = null;
+    let poolError = null;
+    try {
+      const pool = await api('/cosmos/staking/v1beta1/pool');
+      if (pool?.pool?.bonded_tokens == null) {
+        throw new Error('Staking pool response did not include bonded_tokens');
+      }
+      bondedTokens = BigInt(pool.pool.bonded_tokens);
+    } catch (error) {
+      poolError = error instanceof Error ? error.message : String(error);
+    }
+
+    return { proposals, govVersion, bondedTokens, poolError };
+  }, [chain, tick]);
+
+  const handleVote = async (proposal, option) => {
+    setVotingId(proposal.id);
+    setNotice(null);
+    try {
+      const { sendVoteTx } = await import('./govTx.js');
+      const txHash = await sendVoteTx({
+        proposalId: proposal.id,
+        option,
+        govVersion: proposal.govVersion,
+      });
+      setNotice({ ok: true, text: `Vote submitted. Tx: ${short(txHash, 10)}` });
+      setTick(value => value + 1);
+    } catch (error) {
+      setNotice({ ok: false, text: error instanceof Error ? error.message : String(error) });
+    } finally {
+      setVotingId(null);
+    }
+  };
+
+  return (
+    <Load s={s}>{({ proposals, govVersion, bondedTokens, poolError }) => {
+      const counts = proposals.reduce((result, proposal) => {
+        result[proposal.status] = (result[proposal.status] || 0) + 1;
+        return result;
+      }, {});
+      const totalVotes = proposals.reduce((sum, proposal) => sum + proposal.totalVotes, 0n);
+      const filtered = proposals.filter(proposal => {
+        const matchesFilter = filter === 'All' || proposal.status === filter;
+        const text = `${proposal.id} ${proposal.title} ${proposal.summary}`.toLowerCase();
+        return matchesFilter && text.includes(query.trim().toLowerCase());
+      });
+      const bondedDisplay = bondedTokens === null
+        ? 'Unavailable'
+        : `${fmtCompact(bondedTokens)} ${C.display}`;
+
+      return (<>
+        <div className="gov-head">
+          <div>
+            <h2 style={{ margin: 0 }}>Governance — {C.name}</h2>
+            <p className="muted" style={{ margin: '4px 0 0' }}>
+              Browse proposals, review on-chain voting results, and vote with Keplr.
+            </p>
+          </div>
+          <button className="stake-btn ghost" onClick={() => setTick(value => value + 1)}>Refresh</button>
+        </div>
+
+        {notice && (
+          <p className={notice.ok ? 'pill ok' : 'pill bad'} style={{ display: 'inline-block', marginBottom: 14 }}>
+            {notice.text}
+          </p>
+        )}
+        {poolError && (
+          <p className="gov-warning">
+            Bonded stake could not be loaded: {poolError}. Proposal data is still available.
+          </p>
+        )}
+
+        <div className="cards gov-stats">
+          <Card k="Proposals" v={proposals.length} hint="Latest 100 proposals" />
+          <Card k="Voting" v={counts.Voting || 0} hint="Currently accepting votes" />
+          <Card k="Total votes" v={fmtCompact(totalVotes)} hint="Tally across loaded proposals" />
+          <Card k="Bonded stake" v={bondedDisplay} hint="Current bonded token pool" />
+        </div>
+
+        <div className="gov-controls">
+          <input
+            className="gov-search"
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+            placeholder="Search proposal ID, title or description"
+            aria-label="Search governance proposals"
+          />
+          <div className="tabs gov-tabs">
+            {['All', 'Voting', 'Deposit', 'Passed', 'Rejected'].map(status => (
+              <button
+                key={status}
+                className={filter === status ? 'on' : ''}
+                onClick={() => setFilter(status)}
+              >
+                {status} {status === 'All' ? `(${proposals.length})` : `(${counts[status] || 0})`}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {filtered.length === 0 ? (
+          <p className="muted">No proposals match this search and filter.</p>
+        ) : (
+          <div className="gov-list">
+            {filtered.map(proposal => {
+              const turnout = bondedTokens !== null && bondedTokens > 0n
+                ? Number((proposal.totalVotes * 10000n) / bondedTokens) / 100
+                : null;
+              return (
+                <article className="gov-proposal" key={proposal.id}>
+                  <div className="gov-proposal-top">
+                    <div className="gov-title-wrap">
+                      <span className="gov-id">#{proposal.id}</span>
+                      <h3>{proposal.title}</h3>
+                    </div>
+                    <div className="gov-badges">
+                      <span className={`gov-status gov-status-${proposal.status.toLowerCase()}`}>{proposal.status}</span>
+                      <span className="gov-type">{proposal.typeLabel}</span>
+                    </div>
+                  </div>
+                  <p className="gov-description">{proposal.summary}</p>
+
+                  <div className="gov-tally-head">
+                    <span>On-chain tally</span>
+                    <span>
+                      {fmtCompact(proposal.totalVotes)} votes
+                      {turnout === null ? '' : ` · ${turnout.toFixed(2)}% of bonded stake`}
+                    </span>
+                  </div>
+                  <div
+                    className="gov-tally"
+                    role="img"
+                    aria-label={`Yes ${proposal.yesPct}%, no ${proposal.noPct}%, veto ${proposal.vetoPct}%, abstain ${proposal.abstainPct}%`}
+                  >
+                    <i className="gov-yes" style={{ width: `${proposal.yesPct}%` }} />
+                    <i className="gov-no" style={{ width: `${proposal.noPct}%` }} />
+                    <i className="gov-veto" style={{ width: `${proposal.vetoPct}%` }} />
+                    <i className="gov-abstain" style={{ width: `${proposal.abstainPct}%` }} />
+                  </div>
+                  <div className="gov-tally-labels">
+                    <span><i className="gov-yes-dot" />Yes {proposal.yesPct.toFixed(2)}%</span>
+                    <span><i className="gov-no-dot" />No {proposal.noPct.toFixed(2)}%</span>
+                    <span><i className="gov-veto-dot" />Veto {proposal.vetoPct.toFixed(2)}%</span>
+                    <span><i className="gov-abstain-dot" />Abstain {proposal.abstainPct.toFixed(2)}%</span>
+                  </div>
+                  {proposal.tallyError && (
+                    <p className="gov-tally-error">
+                      Live tally unavailable: {proposal.tallyError}. Showing the proposal's final tally if available.
+                    </p>
+                  )}
+
+                  {proposal.status === 'Voting' && (
+                    <div className="gov-vote-actions">
+                      {[
+                        { option: 1, label: 'Yes' },
+                        { option: 2, label: 'Abstain' },
+                        { option: 3, label: 'No' },
+                        { option: 4, label: 'No with veto' },
+                      ].map(vote => (
+                        <button
+                          key={vote.option}
+                          className="stake-btn ghost"
+                          disabled={votingId !== null}
+                          onClick={() => handleVote(proposal, vote.option)}
+                        >
+                          {votingId === proposal.id ? 'Signing…' : vote.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        )}
+        <p className="gov-api-note">Governance API: {govVersion}</p>
+      </>);
+    }}</Load>
+  );
+}
+
+export function ChainInfo() {
+  const { chain } = useParams();
+  const nodeInfo = useApi(() => api('/cosmos/base/tendermint/v1beta1/node_info'), [chain]);
+  const info = nodeInfo.data?.default_node_info || {};
+  const appInfo = nodeInfo.data?.application_version || {};
+
+  const rows = [
+    ['Network Name', C.name],
+    ['Type', <span className="badge">{C.type || 'mainnet'}</span>],
+    ['Chain ID', <><code>{C.chainId}</code> <Copy text={C.chainId} /></>],
+    ['Base Denom', <><code>{C.denom}</code> <Copy text={C.denom} /></>],
+    ['Display Asset', <b>{C.display}</b>],
+    ['Decimals', String(C.decimals ?? 6)],
+    ['Address Prefix', C.prefix ? <code>{C.prefix}1...</code> : '—'],
+    ['LCD (REST)', <><code>{C.lcd}</code> <Copy text={C.lcd} /></>],
+    ['RPC', <><code>{C.rpc}</code> <Copy text={C.rpc} /></>],
+    ['Node Version', info.version ? <code>{info.version}</code> : '—'],
+    ['App / SDK', appInfo.name ? <code>{appInfo.name} ({appInfo.cosmos_sdk_version || '—'})</code> : '—'],
+  ];
+
+  return (
+    <>
+      <div className="info-head">
+        <LogoOrText logo={C.logo} label={C.name} size={42} />
+        <div>
+          <h2 style={{ margin: 0 }}>{C.name} — Chain Info</h2>
+          <p className="muted" style={{ margin: '2px 0 0' }}>
+            Network parameters, public endpoints, and live node metadata
+          </p>
+        </div>
+      </div>
+      {nodeInfo.error && <p className="err">Could not load live node metadata: {nodeInfo.error}</p>}
+      <Table head={['Parameter', 'Value']} rows={rows} />
+    </>
   );
 }

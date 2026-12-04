@@ -11,6 +11,7 @@
     "lcd": "https://api.luxaecosystem.xyz",
     "rpc": "https://rpc.luxaecosystem.xyz",
     "logo": "/android-chrome-192x192.png",
+    "gasPriceStep": { "low": 0.01, "average": 0.025, "high": 0.05 },
     "website": "https://luxaecosystem.xyz",
     "assets": [
       { "denom": "ushard", "display": "SHARD", "decimals": 6 },
@@ -32,6 +33,7 @@
     "lcd": "https://rest.cosmos.directory/osmosis",
     "rpc": "https://rpc.cosmos.directory/osmosis",
     "logo": "/logos/osmosis.png",
+    "gasPriceStep": { "low": 0.03, "average": 0.1, "high": 0.16 },
     "website": "https://osmosis.zone"
   },
   {
@@ -46,6 +48,7 @@
     "lcd": "https://rest.cosmos.directory/cosmoshub",
     "rpc": "https://rpc.cosmos.directory/cosmoshub",
     "logo": "/logos/cosmoshub.png",
+    "gasPriceStep": { "low": 0.01, "average": 0.025, "high": 0.03 },
     "website": "https://cosmos.network"
   },
   {
@@ -60,6 +63,7 @@
     "lcd": "https://rest.cosmos.directory/celestia",
     "rpc": "https://rpc.cosmos.directory/celestia",
     "logo": "/logos/celestia.png",
+    "gasPriceStep": { "low": 0.01, "average": 0.02, "high": 0.1 },
     "website": "https://celestia.org"
   },
   {
@@ -74,6 +78,7 @@
     "lcd": "https://rest.cosmos.directory/akash",
     "rpc": "https://rpc.cosmos.directory/akash",
     "logo": "/logos/akash.png",
+    "gasPriceStep": { "low": 0.05, "average": 0.05, "high": 0.05 },
     "website": "https://akash.network"
   },
   {
@@ -88,6 +93,7 @@
     "lcd": "https://rest.cosmos.directory/injective",
     "rpc": "https://rpc.cosmos.directory/injective",
     "logo": "/logos/injective.png",
+    "gasPriceStep": { "low": 500000000, "average": 1000000000, "high": 1500000000 },
     "website": "https://injective.com"
   }
 ]
