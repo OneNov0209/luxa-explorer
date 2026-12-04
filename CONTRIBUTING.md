@@ -77,4 +77,4 @@ Thank you for contributing to open-source, zero-backend infrastructure for the *
 ## Need Help or Want to Coordinate?
 
 - Browse open issues labeled **`good first issue`** or **`help wanted`** in the repository.
-- Open a GitHub Issue before starting large architectural or multi-page features so we can align on design and scope.
+- Open a GitHub Issue before starting large architectural or multi-page features so we can align on design and scope
