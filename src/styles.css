@@ -226,14 +226,15 @@ tbody tr:hover .val-avatar{transform:scale(1.06);border-color:var(--ac);box-shad
 .qstake-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
 .qstake-card{position:relative;display:flex;flex-direction:column;align-items:center;padding:24px 16px 18px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(170deg,rgba(255,255,255,.045),rgba(255,255,255,.012));text-align:center;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
 .qstake-card:hover{transform:translateY(-3px);border-color:rgba(0,255,204,.45);box-shadow:0 12px 28px rgba(0,0,0,.35),0 0 20px rgba(0,255,204,.12)}
-.qstake-avatar-wrap{margin-bottom:14px}
-.qstake-avatar{width:76px;height:76px;border-radius:50%;object-fit:cover;border:2px solid rgba(0,255,204,.28);background:rgba(255,255,255,.04);transition:transform .2s ease,border-color .2s ease}
+.qstake-section,.qstake-card{font-family:'Poppins',Inter,system-ui,-apple-system,sans-serif}
+.qstake-avatar-wrap{margin-bottom:18px;display:flex;align-items:center;justify-content:center;height:96px}
+.qstake-avatar{width:96px;height:96px;border-radius:0;border:none;background:transparent;object-fit:contain;transition:transform .22s ease}
 .qstake-avatar-luxa{object-fit:contain;padding:5px}
-.qstake-card:hover .qstake-avatar{transform:scale(1.05);border-color:var(--ac)}
-.qstake-title{font-size:16px;font-weight:800;color:var(--tx);line-height:1.25}
-.qstake-sub{font-size:12px;color:var(--mut);margin-top:4px;margin-bottom:16px}
+.qstake-card:hover .qstake-avatar{transform:scale(1.06)}
+.qstake-title{font-family:'Poppins',sans-serif;font-size:18px;font-weight:600;letter-spacing:-.01em;color:#f8fafc;line-height:1.25}
+.qstake-sub{font-family:'Poppins',sans-serif;font-size:12px;font-weight:500;color:var(--mut);margin-top:4px;margin-bottom:18px}
 .qstake-actions{display:flex;flex-direction:column;gap:8px;width:100%}
-.qstake-btn{display:flex;align-items:center;justify-content:center;width:100%;padding:9px 12px;border-radius:8px;font-size:12px;font-weight:800;letter-spacing:.06em;text-decoration:none;transition:all .16s ease}
+.qstake-btn{display:flex;align-items:center;justify-content:center;width:100%;padding:9px 12px;border-radius:8px;font-size:12px;font-weight:700;letter-spacing:.05em;text-decoration:none;transition:all .16s ease;font-family:'Poppins',sans-serif}
 .qstake-btn.primary{color:var(--ac);background:rgba(0,255,204,.06);border:1px solid rgba(0,255,204,.55)}
 .qstake-btn.primary:hover{background:linear-gradient(90deg,var(--ac),var(--bl));color:#02131a;border-color:transparent;text-decoration:none}
 .qstake-btn.secondary{color:#cbd5e1;background:rgba(255,255,255,.04);border:1px solid var(--line)}
