@@ -5,6 +5,7 @@ import { Networks, Home, Block, Tx, Validators, Staking, Governance, Account, Ib
 import { Home as HomeIcon, BarChart3, Globe, Network, Info, Coins, Landmark, Users } from 'lucide-react';
 import { KeplrButton } from './keplr.jsx';
 import Social from './Social.jsx';
+import { ProModal } from './components/ProModal.jsx';
 
 function Shell() {
   const nav = useNavigate();
@@ -13,7 +14,8 @@ function Shell() {
   const unknown = seg[0] && !chains.some(c => c.id === seg[0]);
   const to = path => '/' + C.id + path;
   selectChain(seg[0]); // the first URL segment picks the chain, e.g. #/luxa/validators
-  const [q, setQ] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [searchModal, setSearchModal] = useState(null);
   const [logoOk, setLogoOk] = useState(true);
   const [theme, setTheme] = useState(() => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
 
@@ -23,13 +25,61 @@ function Shell() {
     setLogoOk(Boolean(C.logo));
   }, [C.id]);
 
-  const go = e => {
+  const handleSearch = e => {
     e.preventDefault();
-    const t = q.trim();
-    if (/^\d+$/.test(t)) nav(`/${C.id}/block/${t}`);
-    else if (/^[0-9a-fA-F]{64}$/.test(t)) nav(`/${C.id}/tx/${t.toUpperCase()}`);
-    else if (t.startsWith(C.prefix + '1')) nav(`/${C.id}/account/${t}`);
-    else alert(`Enter a block height, a tx hash or a ${C.prefix}1… address`);
+    const query = searchInput.trim();
+    const hint = [
+      'Block: 325410',
+      'Tx Hash: 64-char hex',
+      `Address: ${C.prefix}1...`,
+      `Validator address: ${C.prefix}valoper1...`,
+      'Validator: SG-1 / Raqeem',
+    ];
+
+    if (!query) {
+      setSearchModal({
+        title: 'Empty Search Query',
+        message: `Enter a block height, transaction hash, ${C.name} address, or validator moniker.`,
+        hint,
+      });
+      return;
+    }
+
+    if (/^\d+$/.test(query)) {
+      nav(`/${C.id}/block/${query}`);
+      setSearchInput('');
+      return;
+    }
+
+    if (/^[0-9a-fA-F]{64}$/.test(query)) {
+      nav(`/${C.id}/tx/${query.toUpperCase()}`);
+      setSearchInput('');
+      return;
+    }
+
+    if (query.startsWith(`${C.prefix}valoper1`)) {
+      nav(`/${C.id}/validators?q=${encodeURIComponent(query)}`);
+      setSearchInput('');
+      return;
+    }
+
+    if (query.startsWith(`${C.prefix}1`)) {
+      nav(`/${C.id}/account/${query}`);
+      setSearchInput('');
+      return;
+    }
+
+    if (query.length >= 2 && !/\s{2,}/.test(query)) {
+      nav(`/${C.id}/validators?q=${encodeURIComponent(query)}`);
+      setSearchInput('');
+      return;
+    }
+
+    setSearchModal({
+      title: 'Search Format Not Recognized',
+      message: `Could not match "${query}". Try searching by block height, transaction hash, account address, or validator name.`,
+      hint,
+    });
   };
 
   return (
@@ -61,8 +111,8 @@ function Shell() {
           <p>Search any block, transaction or wallet. No account needed.</p>
         </>)}
         {seg.length > 0 && !unknown && (
-          <form onSubmit={go}>
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder={`Block number, transaction hash or ${C.prefix}1… address`} autoComplete="off" />
+          <form onSubmit={handleSearch}>
+            <input value={searchInput} onChange={e => setSearchInput(e.target.value)} placeholder={`Block, tx hash, ${C.prefix}1… account, ${C.prefix}valoper1… validator, or name`} autoComplete="off" />
             <button>Search</button>
           </form>)}
       </section>
@@ -88,6 +138,13 @@ function Shell() {
         <div>Never share your seed phrase. LUXA will never ask for it.</div>
         <Social />
       </footer>
+      <ProModal
+        open={Boolean(searchModal)}
+        title={searchModal?.title}
+        message={searchModal?.message}
+        hint={searchModal?.hint}
+        onClose={() => setSearchModal(null)}
+      />
     </>
   );
 }

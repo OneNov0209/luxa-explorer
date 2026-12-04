@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { C, chains, BONDED, api, fmt, fmtCompact, short, ago, types, ibcDenom, useApi } from './lib.js';
 import { Card, Pill, Copy, Table, Load, ValidatorAvatar } from './ui.jsx';
 import { getValidatorLogo } from './validatorLogos.js';
@@ -376,24 +376,53 @@ export function Tx() {
 
 export function Validators() {
   const { chain } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [query, setQuery] = useState(() => searchParams.get('q') || '');
+  const validatorQuery = query.trim();
+
+  useEffect(() => {
+    setQuery(searchParams.get('q') || '');
+  }, [searchParams]);
+
   const s = useApi(async () => (await api(BONDED)).validators.sort((a, b) => (BigInt(b.tokens) > BigInt(a.tokens) ? 1 : -1)), [chain]);
   return (
     <Load s={s}>{v => {
       const total = v.reduce((t, x) => t + BigInt(x.tokens), 0n) || 1n;
       const maxTokens = v.length ? BigInt(v[0].tokens) : 0n;
+      const rankByAddress = new Map(v.map((validator, index) => [validator.operator_address, index + 1]));
+      const filtered = validatorQuery
+        ? v.filter(validator => {
+          const moniker = validator.description?.moniker || '';
+          return `${moniker} ${validator.operator_address}`.toLowerCase().includes(validatorQuery.toLowerCase());
+        })
+        : v;
       const vpHeader = <>Voting power (<LogoOrText logo={C.logo} label={C.display} size={15} />)</>;
       return (<>
-        <h2>Active validators ({v.length})</h2>
-        <Table
+        <h2>Active validators ({validatorQuery ? `${filtered.length} of ${v.length}` : v.length})</h2>
+        <input
+          type="search"
+          className="gov-search"
+          style={{ maxWidth: 480, marginBottom: 14 }}
+          placeholder="Filter by validator name or address"
+          aria-label="Filter validators"
+          value={query}
+          onChange={event => {
+            const value = event.target.value;
+            setQuery(value);
+            setSearchParams(value ? { q: value } : {}, { replace: true });
+          }}
+        />
+        {validatorQuery && <p className="muted">Search results for “{validatorQuery}”</p>}
+        {filtered.length > 0 ? <Table
           head={['#', 'Validator', vpHeader, 'Share', '', 'Commission', 'Status']}
-          rows={v.map((x, i) => {
+          rows={filtered.map(x => {
             const pct = Number((BigInt(x.tokens) * 10000n) / total) / 100;
             const barPct = maxTokens > 0n ? Number((BigInt(x.tokens) * 10000n) / maxTokens) / 100 : 0;
             const moniker = x.description?.moniker || 'Unnamed Validator';
             const identity = x.description?.identity || '';
 
             return [
-              <span className="val-rank">#{i + 1}</span>,
+              <span className="val-rank">#{rankByAddress.get(x.operator_address)}</span>,
               <div className="val-cell">
                 <ValidatorAvatar
                   moniker={moniker}
@@ -415,7 +444,7 @@ export function Validators() {
                 : <span className="pill ok">Active</span>,
             ];
           })}
-        />
+        /> : <p className="muted">No validators match “{validatorQuery}”.</p>}
       </>);
     }}</Load>
   );
@@ -1172,22 +1201,32 @@ export function Contributors() {
   }, []);
 
   return (
-    <section className="contrib-page">
-      <div className="contrib-hero">
+    <section className="anode-contrib-page">
+      <div className="anode-hero-card">
         <img
           src="/images/LUXA_ECOSYSTEM_Banner.png"
           alt="LUXA Ecosystem"
-          className="contrib-banner-img"
+          className="anode-banner-img"
         />
-        <p className="contrib-dedication">
-          Built with passion for the <strong>Cosmonaut community</strong> and dedicated to every validator &amp; builder who doesn’t have their own block explorer yet — providing an open, zero-backend home for our entire interchain ecosystem. <span className="contrib-heart">❤️</span>
+        <h1 className="anode-hero-title">
+          The <span>LUXA</span> Validator &amp; Builder Network
+        </h1>
+        <p className="anode-dedication">
+          Built with passion for the <strong>Cosmonaut community</strong> and dedicated to every validator &amp; builder who doesn’t have their own block explorer yet — providing an open, zero-backend home for our entire interchain ecosystem. <span className="anode-heart">❤️</span>
         </p>
+
+        <div className="anode-pillars">
+          <div className="anode-pillar"><span className="anode-pillar-dot" /><span>Zero-Backend Explorer</span></div>
+          <div className="anode-pillar"><span className="anode-pillar-dot" /><span>Multi-Chain RPC &amp; IBC</span></div>
+          <div className="anode-pillar"><span className="anode-pillar-dot" /><span>Open Source for Validators</span></div>
+          <div className="anode-pillar"><span className="anode-pillar-dot" /><span>Community First</span></div>
+        </div>
       </div>
 
-      <div className="gov-head" style={{ marginBottom: 16 }}>
+      <div className="gov-head" style={{ marginBottom: 18 }}>
         <div>
-          <h2 style={{ margin: 0 }}>Ecosystem Contributors</h2>
-          <p className="muted" style={{ margin: '4px 0 0' }}>
+          <h2 className="anode-section-title">Ecosystem Contributors</h2>
+          <p className="anode-section-sub">
             Validators and builders contributing code, RPC/LCD endpoints, or networks to LUXA Explorer
           </p>
         </div>
@@ -1203,7 +1242,7 @@ export function Contributors() {
 
       {contributorsError && <p className="err">Could not load contributors: {contributorsError}</p>}
       {contributors.length > 0 ? (
-        <div className="contrib-grid">
+        <div className="anode-contrib-grid">
           {contributors.map((item, index) => {
             const website = safeHttpsUrl(item.website);
             const github = safeHttpsUrl(item.github);
@@ -1213,25 +1252,25 @@ export function Contributors() {
               ? item.avatar
               : '/android-chrome-192x192.png';
             return (
-              <div key={`${item.name}-${index}`} className="contrib-card">
-                <div className="contrib-top">
+              <div key={`${item.name}-${index}`} className="anode-contrib-card">
+                <div className="anode-contrib-top">
                   <img
                     src={avatar}
                     alt={item.name}
-                    width={46}
-                    height={46}
-                    className="contrib-avatar"
+                    width={48}
+                    height={48}
+                    className="anode-clean-logo"
                   />
                   <div>
-                    <div className="contrib-name">{item.name}</div>
-                    <div className="contrib-role">{item.role}</div>
+                    <div className="anode-contrib-name">{item.name}</div>
+                    <div className="anode-contrib-role">{item.role}</div>
                   </div>
                 </div>
 
-                <p className="contrib-desc">{item.contribution}</p>
+                <p className="anode-contrib-desc">{item.contribution}</p>
 
                 {(website || github) && (
-                  <div className="contrib-links">
+                  <div className="anode-contrib-links">
                     {website && <a href={website} target="_blank" rel="noreferrer">Website ↗</a>}
                     {github && <a href={github} target="_blank" rel="noreferrer">GitHub ↗</a>}
                   </div>
