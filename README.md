@@ -98,4 +98,4 @@ Validators and community builders who contributed networks, RPC/LCD endpoints, o
 | :--- | :--- | :--- |
 | **Yassine Ouaadil** | Founder & Lead Architect (`luxa-1`) | Core Protocol, Explorer & Architecture |
 
-> **Want to add your name?** Open a pull request editing [`public/contributors.json`](public/contributors.json). Add an entry with only `name`, `role`, `github` (your GitHub profile URL), and `contribution`.
+> **Want to add your name?** Open a pull request editing [`public/contributors.json`](public/contributors.json). Add an entry with only `name`, `role`, `github` (your GitHub profile URL), and `contribution`..
