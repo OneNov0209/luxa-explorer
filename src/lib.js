@@ -21,6 +21,34 @@ export const fmt = u => {
   const fraction = String(amount % base).padStart(d, '0').replace(/0+$/, '');
   return fraction ? `${whole}.${fraction}` : whole;
 };
+export const fmtCompact = (u, fracDigits = 2) => {
+  const d = C.decimals ?? 6, base = 10n ** BigInt(d), amount = BigInt(u);
+  const precision = 10n ** BigInt(fracDigits);
+  const neg = amount < 0n ? '-' : '';
+  const abs = amount < 0n ? -amount : amount;
+  const units = [
+    { val: 1_000_000_000_000n, suffix: 'T' },
+    { val: 1_000_000_000n, suffix: 'B' },
+    { val: 1_000_000n, suffix: 'M' },
+    { val: 1_000n, suffix: 'K' },
+  ];
+  const wholeUnits = abs / base;
+
+  for (const { val, suffix } of units) {
+    if (wholeUnits >= val) {
+      const scaled = (abs * precision) / (base * val);
+      const intPart = (scaled / precision).toLocaleString('en-US');
+      const decPart = String(scaled % precision).padStart(fracDigits, '0');
+      const fraction = fracDigits ? `.${decPart}` : '';
+      return `${neg}${intPart}${fraction}${suffix}`;
+    }
+  }
+
+  const scaled = (abs * precision) / base;
+  const intPart = (scaled / precision).toLocaleString('en-US');
+  const decPart = String(scaled % precision).padStart(fracDigits, '0').replace(/0+$/, '');
+  return decPart ? `${neg}${intPart}.${decPart}` : `${neg}${intPart}`;
+};
 export const short = (s, n = 10) => (s.length > 2 * n + 1 ? s.slice(0, n) + '…' + s.slice(-n) : s);
 export const ago = t => {
   const s = Math.max(0, ((Date.now() - new Date(t)) / 1000) | 0);

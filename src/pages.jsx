@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { C, chains, BONDED, api, fmt, short, ago, types, ibcDenom, useApi } from './lib.js';
+import { C, chains, BONDED, api, fmt, fmtCompact, short, ago, types, ibcDenom, useApi } from './lib.js';
 import { Card, Pill, Copy, Table, Load } from './ui.jsx';
 
 const need = (v, re) => { if (!re.test(v || '')) throw new Error('Invalid input'); return v; };
@@ -59,8 +59,17 @@ export function Home() {
       api('/cosmos/staking/v1beta1/pool')]);
     const h = Number(latest.block.header.height);
     const prev = await Promise.all([1, 2, 3, 4, 5, 6, 7].map(i => api('/cosmos/base/tendermint/v1beta1/blocks/' + (h - i)).catch(() => null)));
+    const blocks = [latest, ...prev.filter(Boolean)];
+    let avgBlockTime = null;
+    if (blocks.length >= 2) {
+      const tNewest = new Date(blocks[0].block.header.time).getTime();
+      const tOldest = new Date(blocks[blocks.length - 1].block.header.time).getTime();
+      const diffSec = (tNewest - tOldest) / 1000 / (blocks.length - 1);
+      if (diffSec > 0 && diffSec < 120) avgBlockTime = diffSec.toFixed(1) + 's';
+    }
+    const recentTxs = blocks.reduce((acc, b) => acc + (b.block.data.txs?.length || 0), 0);
     return {
-      h, blocks: [latest, ...prev.filter(Boolean)],
+      h, blocks, avgBlockTime, recentTxs,
       supply: BigInt(sup.amount.amount),
       staked: BigInt(pool.pool.bonded_tokens),
       vals: vals.validators.length };
@@ -68,18 +77,67 @@ export function Home() {
   return (
     <Load s={s}>{d => {
       const pct = d.supply > 0n ? Number((d.staked * 10000n) / d.supply) / 100 : 0;
-      const assetBadge = <LogoOrText logo={C.logo} label={C.display} size={20} />;
+      const notBonded = d.supply > d.staked ? d.supply - d.staked : 0n;
+      const assetBadge = <LogoOrText logo={C.logo} label={C.display} size={18} />;
       return (<>
+        <div className="chain-strip">
+          <span className="badge">{C.type || 'mainnet'}</span>
+          <span>Chain ID: <code>{C.chainId}</code></span>
+          <span>Denom: <code>{C.denom}</code></span>
+          <span>Token: <b>{C.display}</b> ({C.decimals ?? 6} dec)</span>
+          <span className="strip-right"><span className="live">● Live</span> {d.avgBlockTime ? `~${d.avgBlockTime} block time` : 'Synced'}</span>
+        </div>
         <div className="cards">
-          <Card k="Latest block" v={<Link to={to('/block/' + d.h)}>{d.h.toLocaleString()}</Link>} hint="A new block is added every few seconds" />
-          <Card k="Validators" v={d.vals} hint="Computers that secure the network" />
-          <Card k="Total supply" v={<span className="exact-val">{fmt(d.supply)} {assetBadge}</span>} hint="Read live from the chain" />
-          <Card k={<>Staked {assetBadge}</>} v={<span className="exact-val">{fmt(d.staked)}</span>} hint={pct + '% of the supply is staked'} />
+          <Card
+            k="Latest block"
+            badge={d.avgBlockTime ? `~${d.avgBlockTime}` : 'LIVE'}
+            v={<Link to={to('/block/' + d.h)}>{d.h.toLocaleString()}</Link>}
+            hint={`${d.recentTxs} txs in last ${d.blocks.length} blocks`}
+          />
+          <Card
+            k="Active validators"
+            badge="CONSENSUS"
+            v={d.vals}
+            hint="Bonded nodes securing the network"
+          />
+          <Card
+            k="Total supply"
+            badge={C.display}
+            v={
+              <span className="exact-val" title={`${fmt(d.supply)} ${C.display}`}>
+                {fmtCompact(d.supply)} {assetBadge}
+              </span>
+            }
+            hint={`Not bonded: ${fmtCompact(notBonded)} ${C.display}`}
+          />
+          <Card
+            k="Bonded / Staked"
+            badge={`${pct}%`}
+            v={
+              <span className="exact-val" title={`${fmt(d.staked)} ${C.display}`}>
+                {fmtCompact(d.staked)} {assetBadge}
+              </span>
+            }
+            hint={`${pct}% of total supply is staked`}
+          />
+        </div>
+        <h2>Recent block stream <span className="live">● live</span></h2>
+        <div className="block-strip">
+          {d.blocks.map(b => {
+            const bh = b.block.header.height;
+            const txCount = b.block.data.txs?.length || 0;
+            return (
+              <Link key={bh} to={to('/block/' + bh)} className="b-tile" title={`Block #${bh} · ${txCount} txs`}>
+                <span className="b-h">#{Number(bh).toLocaleString()}</span>
+                <span className="b-meta">{txCount} tx · {ago(b.block.header.time)}</span>
+              </Link>
+            );
+          })}
         </div>
         <h2>Latest blocks <span className="live">● live</span></h2>
         <Table head={['Height', 'Time', 'Txs', 'Proposer']} rows={d.blocks.map(b => [
           <Link to={to('/block/' + b.block.header.height)}>{b.block.header.height}</Link>,
-          ago(b.block.header.time), b.block.data.txs.length, short(b.block.header.proposer_address)])} />
+          ago(b.block.header.time), b.block.data.txs?.length || 0, short(b.block.header.proposer_address)])} />
       </>);
     }}</Load>
   );

@@ -1,7 +1,15 @@
 import { useState } from 'react';
 
-export const Card = ({ k, v, hint }) => (
-  <div className="card"><small>{k}</small><div>{v}</div>{hint && <em>{hint}</em>}</div>
+export const Card = ({ k, v, hint, icon, badge }) => (
+  <div className="card">
+    <div className="card-top">
+      <small>{k}</small>
+      {badge && <span className="card-badge">{badge}</span>}
+      {icon && <span className="card-ico">{icon}</span>}
+    </div>
+    <div className="card-val">{v}</div>
+    {hint && <em>{hint}</em>}
+  </div>
 );
 export const Pill = ({ ok }) => <span className={'pill ' + (ok ? 'ok' : 'bad')}>{ok ? 'Success' : 'Failed'}</span>;
 export function Copy({ text }) {

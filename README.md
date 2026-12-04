@@ -1,16 +1,29 @@
-<img width="1317" height="620" alt="image" src="https://github.com/user-attachments/assets/85b5bf72-a1df-4f33-802a-581a0fae1e79" />
+<img width="1317" height="620" alt="LUXA Explorer Dashboard" src="https://github.com/user-attachments/assets/85b5bf72-a1df-4f33-802a-581a0fae1e79" />
 
 # LUXA Explorer (React)
 
-Open-source block explorer for the LUXA Network (`luxa-1`), built with React, Vite and React Router. It reads directly from the public LCD (REST) endpoint: no backend needed.
+Open-source, zero-backend block explorer for the **LUXA Network (`luxa-1`)** and the broader Cosmos ecosystem, built with React, Vite, TypeScript, and React Router. It reads directly from public Cosmos SDK LCD (REST) endpoints—no backend or indexer required.
 
-**Pages:** home (live blocks, supply, fixed-cap check), blocks, transactions, validators (voting-power share), accounts, IBC channels.
+**Supported Networks out of the box:** LUXA (`luxa-1`), Osmosis (`osmosis-1`), Cosmos Hub (`cosmoshub-4`), Celestia (`celestia`), Akash (`akashnet-2`), and Injective (`injective-1`).
+
+**Key Features:**
+- **Live Network Dashboard:** Chain metadata strip, live block height, average block time, active validators, total supply, bonded/not-bonded tokens (`K`/`M`/`B` compact formatting with full-precision tooltips), and real-time recent block stream.
+- **Full Chain Inspection:** Blocks, transactions (messages, memos, gas, error logs), active validators with voting-power distribution bars, accounts (native & IBC-resolved balances, delegations), and live IBC channels with counterparty resolution.
+- **Keplr Wallet Integration:** One-click chain suggestion (`experimentalSuggestChain`), wallet connection, balance preview, and quick account lookup.
+- **Developer & CI Tooling:** Gradual TypeScript support (`src/types/chain.ts`) and an automated Python schema/logo/endpoint validator (`scripts/validate_chains.py`).
 
 ## Run locally
 
 ```bash
 npm install
 npm run dev
+```
+
+### Type-checking & Chain Validation
+
+```bash
+npm run typecheck                  # Verify TypeScript types (tsc --noEmit)
+python scripts/validate_chains.py  # Validate chains.json schema, logos, and endpoints
 ```
 
 ## Build and deploy
@@ -24,7 +37,7 @@ The LCD server must send CORS headers (`Access-Control-Allow-Origin`) or the bro
 
 ## Add another network
 
-Open `chains.json` and add a new object to the array after the LUXA entry. Make sure to separate entries with a comma:
+Open `chains.json` and add a new object to the array. Make sure to separate entries with a comma and match the `Chain` interface in `src/types/chain.ts`:
 
 ```json
 {
@@ -48,23 +61,26 @@ Replace the example values with the network's details and add its logo to `publi
 
 1. Place a square logo image (`PNG` or `SVG`, recommended `128x128` or `192x192`) inside `public/logos/` (e.g. `public/logos/osmosis.png`).
 2. Set `"logo": "/logos/<filename>"` on your chain object in `chains.json`.
-3. If `logo` is omitted or fails to load, the explorer hides the broken image and displays the chain name.
+3. If `logo` is omitted or fails to load, the explorer automatically falls back to displaying the chain name.
 
 ## Roadmap
 
-- [x] Home, blocks, transactions, validators, accounts, IBC
-- [ ] CosmWasm contracts
+- [x] Home, blocks, transactions, validators, accounts, IBC channels
+- [x] Multi-chain directory (Mainnet/Testnet) & Keplr wallet integration
+- [x] TypeScript interfaces (`src/types/chain.ts`) & Python `chains.json` CI validator
+- [ ] Migrate remaining `.js`/`.jsx` modules (`lib.js`, `keplr.jsx`, `pages.jsx`) to TypeScript
+- [ ] CosmWasm contracts viewer
 - [ ] Governance proposals
-- [ ] Six interface languages
+- [ ] Six interface languages (i18n)
 - [ ] Voting-power history chart
 
 ## Contributing & Validator Participation
 
 `luxa-explorer` is built as an open-source, community-maintained explorer for **`luxa-1`** and the broader Cosmos ecosystem. Validators, RPC providers, and developers are invited to participate:
 
-- **Add Your Public RPC/LCD Endpoints or Network:** Fork this repository, update `chains.json` with your CORS-enabled LCD/RPC endpoints (or add a new Cosmos SDK chain + logo in `public/logos/`), and open a Pull Request.
+- **Add Your Public RPC/LCD Endpoints or Network:** Fork this repository, update `chains.json` with your CORS-enabled LCD/RPC endpoints (plus a logo in `public/logos/`), run `python scripts/validate_chains.py`, and open a Pull Request.
 - **Host a Validator Mirror:** Deploy your own instance on Cloudflare Pages, Vercel, or Netlify (`npm run build` → `dist/`) and share your mirror URL in our community channels.
-- **Build Roadmap Features:** Pick an open issue from the **Roadmap** above (Governance proposals, CosmWasm contract viewer, multi-language i18n, or voting-power charts) and submit a PR.
+- **Build Roadmap Features & TypeScript Migrations:** Pick an open `good first issue` or a feature from the **Roadmap** above (TypeScript migration, Governance proposals, CosmWasm contract viewer, multi-language i18n, or voting-power charts) and submit a PR.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, CORS requirements, and Pull Request guidelines.
 
