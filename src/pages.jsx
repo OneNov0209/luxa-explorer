@@ -5,6 +5,7 @@ import { Card, Pill, Copy, Table, Load, ValidatorAvatar } from './ui.jsx';
 import { getValidatorLogo } from './validatorLogos.js';
 import { useKeplr } from './keplr.jsx';
 
+const UPTIME_PER_PAGE = 20;
 const need = (v, re) => { if (!re.test(v || '')) throw new Error('Invalid input'); return v; };
 const to = p => '/' + C.id + p;
 const decimalRewardToBaseUnits = amount => {
@@ -390,6 +391,7 @@ export function Validators() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState(() => searchParams.get('q') || '');
   const [showUptime, setShowUptime] = useState(false);
+  const [uptimePage, setUptimePage] = useState(1);
   const [uptimeRefresh, setUptimeRefresh] = useState(0);
   const [uptimeLoading, setUptimeLoading] = useState(false);
   const [uptimeRows, setUptimeRows] = useState([]);
@@ -400,6 +402,10 @@ export function Validators() {
   useEffect(() => {
     setQuery(searchParams.get('q') || '');
   }, [searchParams]);
+
+  useEffect(() => {
+    setUptimePage(1);
+  }, [query, chain, showUptime]);
 
   const s = useApi(async () => (await api(BONDED)).validators.sort((a, b) => (BigInt(b.tokens) > BigInt(a.tokens) ? 1 : -1)), [chain]);
   const validators = s.data || [];
@@ -547,6 +553,12 @@ export function Validators() {
       const filteredUptime = uptimeRows.filter(row =>
         !validatorQuery || `${row.moniker} ${row.operatorAddress}`.toLowerCase().includes(validatorQuery.toLowerCase()),
       );
+      const totalUptimePages = Math.max(1, Math.ceil(filteredUptime.length / UPTIME_PER_PAGE));
+      const safeUptimePage = Math.min(uptimePage, totalUptimePages);
+      const pagedUptime = filteredUptime.slice(
+        (safeUptimePage - 1) * UPTIME_PER_PAGE,
+        safeUptimePage * UPTIME_PER_PAGE,
+      );
       const vpHeader = <>Voting power (<LogoOrText logo={C.logo} label={C.display} size={15} />)</>;
       return (<>
         <h2>Active validators ({validatorQuery ? `${filtered.length} of ${v.length}` : v.length})</h2>
@@ -580,7 +592,7 @@ export function Validators() {
               <div>
                 <h3 className="val-uptime-title">Network Validator Uptime</h3>
                 <p className="val-uptime-sub">
-                  Recent commit signatures across up to {uptimeBlockCount || 40} blocks. Showing {filteredUptime.length} of {uptimeRows.length || v.length} validators.
+                  Recent commit signatures across up to {uptimeBlockCount || 40} blocks. Showing {pagedUptime.length} of {filteredUptime.length} validators (Page {safeUptimePage} of {totalUptimePages}).
                 </p>
               </div>
               <button
@@ -595,9 +607,9 @@ export function Validators() {
             {uptimeError && <p className="err" role="alert">Could not load validator uptime: {uptimeError}</p>}
             {uptimeLoading && <p className="muted" role="status">Loading recent block signatures…</p>}
             {!uptimeLoading && !uptimeError && !uptimeRows.length && <p className="muted">No uptime data available.</p>}
-            {filteredUptime.length > 0 && (
+            {pagedUptime.length > 0 && (
               <div className="val-uptime-list">
-                {filteredUptime.map((row, index) => (
+                {pagedUptime.map((row, index) => (
                   <div key={row.operatorAddress || `${row.moniker}-${index}`} className="val-uptime-row">
                     <div className="val-uptime-left">
                       <ValidatorAvatar
@@ -624,6 +636,29 @@ export function Validators() {
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+            {totalUptimePages > 1 && (
+              <div className="val-uptime-pager">
+                <button
+                  type="button"
+                  className="val-page-btn"
+                  onClick={() => setUptimePage(page => Math.max(1, page - 1))}
+                  disabled={safeUptimePage <= 1}
+                >
+                  ← Prev
+                </button>
+                <span className="val-page-info">
+                  Page <strong>{safeUptimePage}</strong> of <strong>{totalUptimePages}</strong>
+                </span>
+                <button
+                  type="button"
+                  className="val-page-btn"
+                  onClick={() => setUptimePage(page => Math.min(totalUptimePages, page + 1))}
+                  disabled={safeUptimePage >= totalUptimePages}
+                >
+                  Next →
+                </button>
               </div>
             )}
             {!uptimeLoading && !uptimeError && uptimeRows.length > 0 && !filteredUptime.length && (
