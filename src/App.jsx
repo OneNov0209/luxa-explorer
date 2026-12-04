@@ -38,10 +38,6 @@ function Shell() {
           {C.logo && logoOk && <img src={C.logo} alt="" width="30" height="30" onError={() => setLogoOk(false)} />}
           {C.name} <span>Explorer</span>
         </Link>
-        {chains.length > 1 && (
-          <select className="chain" aria-label="Select network" value={C.id} onChange={e => nav('/' + e.target.value)}>
-            {chains.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>)}
         <nav>
           <NavLink to={'/' + C.id} end><HomeIcon size={16} /> Home</NavLink>
           <NavLink to="/" end><Globe size={16} /> Networks</NavLink>
