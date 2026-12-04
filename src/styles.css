@@ -120,6 +120,44 @@ footer{font-size:13px}
   .gov-tabs{width:100%}
   .gov-tabs button{padding:7px 10px}
 }
+
+/* ===== IBC Channels and Pagination ===== */
+.ibc-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.ibc-stats .gov-stat{display:flex;flex-direction:column;gap:3px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.ibc-stats .gov-stat b{font-size:clamp(20px,3vw,27px);line-height:1.2;font-variant-numeric:tabular-nums}
+.ibc-stats .gov-stat span{color:var(--mut);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.ibc-stats .gov-stat.total b{color:var(--bl)}
+.ibc-stats .gov-stat.passed b{color:var(--ok)}
+.ibc-stats .gov-stat.voting b{color:var(--ac)}
+.ibc-stats .gov-stat.deposit b{color:#fbbf24}
+.gov-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 16px}
+.gov-toolbar .gov-search{flex:1;min-width:0}
+.gov-toolbar .gov-tabs{flex:0 0 auto}
+.gov-tab{padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--mut);font-weight:600;cursor:pointer}
+.gov-tab.active{border-color:color-mix(in srgb,var(--ac) 45%,var(--line));background:linear-gradient(90deg,rgba(0,255,204,.12),rgba(56,189,248,.12));color:var(--tx)}
+.ibc-ch{color:var(--ac);font-variant-numeric:tabular-nums}
+.ibc-port{display:inline-flex;align-items:center;gap:6px;max-width:320px}
+.ibc-port code{overflow:hidden;text-overflow:ellipsis}
+.ibc-cp{display:flex;flex-direction:column;line-height:1.25}
+.ibc-cp b{font-size:13.5px;color:var(--tx)}
+.ibc-cp code{font-size:11.5px;color:var(--mut);background:none;padding:0;margin-top:2px}
+.ibc-cp small{font-size:10px}
+.pill.warn{background:rgba(245,158,11,.16);color:#fbbf24;border:1px solid rgba(245,158,11,.35)}
+.pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 28px;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.pager-size,.pager-nav{display:inline-flex;align-items:center;gap:8px}
+.pager-info{font-size:13px;color:var(--mut);padding:0 6px}
+.pager-info b{color:var(--tx)}
+.gov-refresh{padding:6px 12px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--tx);font-weight:600;cursor:pointer}
+.gov-refresh:disabled{opacity:.42;cursor:not-allowed;transform:none}
+@media(max-width:760px){.ibc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){
+  .gov-toolbar{align-items:stretch;flex-direction:column}
+  .gov-toolbar .gov-tabs{width:100%}
+  .gov-toolbar .gov-tab{flex:1}
+  .pager{align-items:flex-start;flex-direction:column}
+  .pager-nav{width:100%;justify-content:space-between}
+}
+
 .kbtn:disabled{opacity:.6;cursor:wait}
 .kwrap{position:relative;margin-left:auto}
 .kmenu{position:absolute;right:0;top:calc(100% + 8px);min-width:230px;display:flex;flex-direction:column;gap:2px;padding:10px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 50px -20px #000;z-index:20}
@@ -181,3 +219,27 @@ tbody tr:hover .val-avatar{transform:scale(1.06);border-color:var(--ac);box-shad
 .stake-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
 .stake-btn.ghost{background:var(--card);color:var(--tx);border:1px solid var(--line)}
 .stake-btn:disabled{opacity:.6;cursor:not-allowed;transform:none}
+
+/* ===== Quick Staking Cards Grid ===== */
+.qstake-section{margin:24px 0 32px}
+.qstake-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.qstake-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+.qstake-card{display:flex;flex-direction:column;align-items:center;padding:24px 16px 18px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(170deg,rgba(255,255,255,.045),rgba(255,255,255,.012));text-align:center;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.qstake-card:hover{transform:translateY(-3px);border-color:rgba(0,255,204,.45);box-shadow:0 12px 28px rgba(0,0,0,.35),0 0 20px rgba(0,255,204,.12)}
+.qstake-avatar-wrap{margin-bottom:14px}
+.qstake-avatar{width:76px;height:76px;border-radius:50%;object-fit:cover;border:2px solid rgba(0,255,204,.28);background:rgba(255,255,255,.04);transition:transform .2s ease,border-color .2s ease}
+.qstake-card:hover .qstake-avatar{transform:scale(1.05);border-color:var(--ac)}
+.qstake-title{font-size:16px;font-weight:800;color:var(--tx);line-height:1.25}
+.qstake-sub{font-size:12px;color:var(--mut);margin-top:4px;margin-bottom:16px}
+.qstake-actions{display:flex;flex-direction:column;gap:8px;width:100%}
+.qstake-btn{display:flex;align-items:center;justify-content:center;width:100%;padding:9px 12px;border-radius:8px;font-size:12px;font-weight:800;letter-spacing:.06em;text-decoration:none;transition:all .16s ease}
+.qstake-btn.primary{color:var(--ac);background:rgba(0,255,204,.06);border:1px solid rgba(0,255,204,.55)}
+.qstake-btn.primary:hover{background:linear-gradient(90deg,var(--ac),var(--bl));color:#02131a;border-color:transparent;text-decoration:none}
+.qstake-btn.secondary{color:#cbd5e1;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.qstake-btn.secondary:hover{color:var(--tx);border-color:rgba(148,163,184,.5);text-decoration:none}
+.qstake-meta{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:14px;font-size:11.5px;color:var(--mut)}
+.qstake-tag{color:#64748b}
+.qstake-tag.on{color:#e2e8f0;font-weight:700}
+@media(max-width:1100px){.qstake-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:680px){.qstake-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:440px){.qstake-grid{grid-template-columns:1fr}}

@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { C, chains, BONDED, api, fmt, fmtCompact, short, ago, types, ibcDenom, useApi } from './lib.js';
+import { C, chains, selectChain, BONDED, api, fmt, fmtCompact, short, ago, types, ibcDenom, useApi } from './lib.js';
 import { Card, Pill, Copy, Table, Load, ValidatorAvatar } from './ui.jsx';
-import { ottieniLogoValidatore } from './validatorLogos.js';
+import { getValidatorLogo } from './validatorLogos.js';
 import { useKeplr } from './keplr.jsx';
 
 const need = (v, re) => { if (!re.test(v || '')) throw new Error('Invalid input'); return v; };
@@ -75,12 +75,75 @@ function LogoOrText({ logo, label, size = 18 }) {
   return <span>{label}</span>;
 }
 
+function QuickStakingGrid({ chains: networkList, onSelectChain }) {
+  return (
+    <section className="qstake-section">
+      <div className="qstake-head">
+        <div>
+          <h2 style={{ margin: 0 }}>Quick Staking</h2>
+          <p className="muted" style={{ margin: '4px 0 0' }}>
+            Select a network to stake directly with Keplr or inspect its explorer
+          </p>
+        </div>
+      </div>
+
+      <div className="qstake-grid">
+        {networkList.map(network => {
+          const hasWasm = network.id === 'luxa' || network.id === 'osmosis';
+          return (
+            <div key={network.id} className="qstake-card">
+              <div className="qstake-avatar-wrap">
+                <img
+                  src={network.logo || '/android-chrome-192x192.png'}
+                  alt={network.name}
+                  width={76}
+                  height={76}
+                  className="qstake-avatar"
+                />
+              </div>
+
+              <div className="qstake-title">{network.name}</div>
+              <div className="qstake-sub">{network.chainId} · {network.display}</div>
+
+              <div className="qstake-actions">
+                <Link
+                  to={`/${network.id}/staking`}
+                  onClick={() => onSelectChain?.(network)}
+                  className="qstake-btn primary"
+                >
+                  STAKE NOW
+                </Link>
+                <Link
+                  to={`/${network.id}`}
+                  onClick={() => onSelectChain?.(network)}
+                  className="qstake-btn secondary"
+                >
+                  EXPLORER
+                </Link>
+              </div>
+
+              <div className="qstake-meta">
+                <span className={hasWasm ? 'qstake-tag on' : 'qstake-tag'}>wasm</span>
+                <span>/</span>
+                <span className="qstake-tag on">ibc</span>
+                <span>/</span>
+                <span className="qstake-tag on">rpc</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 export function Directory() {
   const kind = c => c.type || 'mainnet';
   const tabs = ['mainnet', 'testnet'].filter(t => chains.some(c => kind(c) === t));
   const [tab, setTab] = useState(tabs[0] || 'mainnet');
   const list = chains.filter(c => kind(c) === tab);
   return (<>
+    <QuickStakingGrid chains={chains} onSelectChain={network => selectChain(network.id)} />
     <h2>Network Directory</h2>
     <div className="tabs">
       {tabs.map(t => (
@@ -300,7 +363,7 @@ export function Validators() {
                 <ValidatorAvatar
                   moniker={moniker}
                   identity={identity}
-                  customSrc={ottieniLogoValidatore(x)}
+                  customSrc={getValidatorLogo(x)}
                   size={36}
                 />
                 <div className="val-meta">
@@ -362,37 +425,213 @@ export function Account() {
   );
 }
 
+const ibcClientCache = new Map();
+
+function IbcCounterparty({ channelId, portId, cpChannel }) {
+  const key = `${C.id}:${portId}:${channelId}`;
+  const [result, setResult] = useState(() => ({
+    key,
+    ...(ibcClientCache.get(key) || { chainId: '', error: '' }),
+  }));
+  const currentResult = result.key === key ? result : { chainId: '', error: '' };
+
+  useEffect(() => {
+    let active = true;
+    const cached = ibcClientCache.get(key);
+    if (cached) {
+      setResult({ key, ...cached });
+      return () => { active = false; };
+    }
+
+    setResult({ key, chainId: '', error: '' });
+    if (!channelId || !portId) {
+      const missing = { chainId: 'Unknown', error: 'Channel or port ID is missing.' };
+      ibcClientCache.set(key, missing);
+      setResult({ key, ...missing });
+      return () => { active = false; };
+    }
+
+    api(`/ibc/core/channel/v1/channels/${encodeURIComponent(channelId)}/ports/${encodeURIComponent(portId)}/client_state`)
+      .then(response => {
+        const chainId = response?.identified_client_state?.client_state?.chain_id;
+        if (!chainId) throw new Error('Client state response did not include a chain ID.');
+        const value = { chainId, error: '' };
+        ibcClientCache.set(key, value);
+        if (active) setResult({ key, ...value });
+      })
+      .catch(error => {
+        const value = {
+          chainId: 'Unknown',
+          error: error instanceof Error ? error.message : String(error),
+        };
+        ibcClientCache.set(key, value);
+        if (active) setResult({ key, ...value });
+      });
+
+    return () => { active = false; };
+  }, [key, channelId, portId]);
+
+  return (
+    <div className="ibc-cp">
+      <b className={currentResult.error ? 'err' : ''} title={currentResult.error || undefined}>
+        {currentResult.chainId || '…'}
+      </b>
+      {currentResult.error && <small className="err">Client lookup failed</small>}
+      <code>{cpChannel}</code>
+    </div>
+  );
+}
+
 export function Ibc() {
   const { chain } = useParams();
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('All');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+
   const s = useApi(async () => {
-    const [ch, clients] = await Promise.all([
-      api('/ibc/core/channel/v1/channels?pagination.limit=100'),
-      api('/ibc/core/client/v1/client_states?pagination.limit=1000'),
-    ]);
-    const channels = ch.channels || [];
-    const connectionIds = [...new Set(channels.flatMap(c => c.connection_hops || []))];
-    const connections = await Promise.all(connectionIds.map(async id => [
-      id, (await api('/ibc/core/connection/v1/connections/' + id)).connection.client_id,
-    ]));
-    const clientById = new Map((clients.client_states || []).map(x => [x.client_id, x.client_state?.chain_id]));
-    const chainByConnection = new Map(connections.map(([id, clientId]) => [id, clientById.get(clientId)]));
-    return Promise.all(channels.map(async c => ({
-      c,
-      denom: await ibcDenom(`${c.counterparty.port_id}/${c.counterparty.channel_id}/${C.denom}`),
-      counterpartyChain: chainByConnection.get(c.connection_hops?.[0]) || 'Unknown',
-      note: C.ibcNotes?.[c.channel_id],
-    })));
+    const response = await api('/ibc/core/channel/v1/channels?pagination.limit=500');
+    return (response.channels || []).slice().sort((a, b) => {
+      const first = Number((a.channel_id || '').replace(/\D+/g, '')) || 0;
+      const second = Number((b.channel_id || '').replace(/\D+/g, '')) || 0;
+      return first - second;
+    });
   }, [chain]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [chain, query, filter, pageSize]);
+
   return (
-    <Load s={s}>{rows => {
-      const ibcHeader = <><LogoOrText logo={C.logo} label={C.display} size={15} /> denom on counterparty</>;
+    <Load s={s}>{channels => {
+      const openCount = channels.filter(channel => channel.state === 'STATE_OPEN').length;
+      const transferCount = channels.filter(channel => channel.port_id === 'transfer').length;
+      const icaCount = channels.filter(channel => (channel.port_id || '').startsWith('icacontroller')).length;
+      const searchTerm = query.trim().toLowerCase();
+      const filtered = channels.filter(channel => {
+        const state = (channel.state || '').replace('STATE_', '');
+        const port = channel.port_id || '';
+        const channelId = channel.channel_id || '';
+        const counterpartyChannel = channel.counterparty?.channel_id || '';
+        const note = String(C.ibcNotes?.[channelId] || '');
+
+        if (filter === 'Open' && state !== 'OPEN') return false;
+        if (filter === 'Transfer' && port !== 'transfer') return false;
+        if (filter === 'ICA' && !port.startsWith('icacontroller')) return false;
+        if (!searchTerm) return true;
+        return [channelId, counterpartyChannel, port, state, note]
+          .some(value => value.toLowerCase().includes(searchTerm));
+      });
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+      const safePage = Math.min(page, totalPages);
+      const start = (safePage - 1) * pageSize;
+      const visible = filtered.slice(start, start + pageSize);
+      const stateBadge = rawState => {
+        const state = (rawState || '').replace('STATE_', '');
+        if (state === 'OPEN') return <span className="pill ok">OPEN</span>;
+        if (state === 'CLOSED') return <span className="pill bad">CLOSED</span>;
+        return <span className="pill warn">{state || 'UNKNOWN'}</span>;
+      };
+
       return (<>
-        <h2>IBC channels</h2>
-        <Table head={['Channel', 'Port', 'State', 'Counterparty chain', 'Counterparty channel', 'Connection', ibcHeader]}
-          rows={rows.map(({ c, denom, counterpartyChain, note }) => [
-            <>{c.channel_id}{note && <span className="badge-warn" title={note}>TEST</span>}</>,
-            c.port_id, c.state.replace('STATE_', ''), counterpartyChain, c.counterparty.channel_id, c.connection_hops.join(', '), <><code>{short(denom, 14)}</code><Copy text={denom} /></>,
-          ])} />
+        <div className="gov-head">
+          <div>
+            <h2 style={{ margin: 0 }}>IBC Channels — {C.name}</h2>
+            <p className="muted" style={{ margin: '4px 0 0' }}>
+              Showing {filtered.length === 0 ? 0 : start + 1}–{Math.min(start + pageSize, filtered.length)} of {filtered.length} channels
+            </p>
+          </div>
+        </div>
+
+        <div className="ibc-stats">
+          <div className="gov-stat total"><b>{channels.length}</b><span>Total Channels</span></div>
+          <div className="gov-stat passed"><b>{openCount}</b><span>Open</span></div>
+          <div className="gov-stat voting"><b>{transferCount}</b><span>Transfer</span></div>
+          <div className="gov-stat deposit"><b>{icaCount}</b><span>ICA Controllers</span></div>
+        </div>
+
+        <div className="gov-toolbar">
+          <input
+            type="search"
+            className="gov-search"
+            placeholder="Search channel ID, counterparty channel, or port (transfer / ICA)"
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+            aria-label="Search IBC channels"
+          />
+          <div className="gov-tabs">
+            {['All', 'Open', 'Transfer', 'ICA'].map(value => (
+              <button
+                key={value}
+                type="button"
+                className={filter === value ? 'gov-tab active' : 'gov-tab'}
+                onClick={() => setFilter(value)}
+              >
+                {value}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <Table
+          head={['Channel', 'Port', 'State', 'Counterparty', 'Notes']}
+          rows={visible.map(channel => {
+            const channelId = channel.channel_id || '';
+            const channelLabel = channelId || '—';
+            const port = channel.port_id || '';
+            const portLabel = port || '—';
+            const isLongPort = port.length > 24;
+            const counterpartyChannel = channel.counterparty?.channel_id || '—';
+            const note = C.ibcNotes?.[channelId] || '';
+
+            return [
+              <b className="ibc-ch">{channelLabel}</b>,
+              <span className="ibc-port" title={port || undefined}>
+                <code>{isLongPort ? short(port, 14) : portLabel}</code>
+                {isLongPort && <Copy text={port} />}
+              </span>,
+              stateBadge(channel.state),
+              <IbcCounterparty channelId={channelId} portId={port} cpChannel={counterpartyChannel} />,
+              note ? <span className="badge">{note}</span> : <span className="muted">—</span>,
+            ];
+          })}
+        />
+
+        <div className="pager">
+          <div className="pager-size">
+            <span className="muted">Per page:</span>
+            {[25, 50, 100].map(size => (
+              <button
+                key={size}
+                type="button"
+                className={pageSize === size ? 'gov-tab active' : 'gov-tab'}
+                onClick={() => setPageSize(size)}
+              >
+                {size}
+              </button>
+            ))}
+          </div>
+          <div className="pager-nav">
+            <button
+              type="button"
+              className="gov-refresh"
+              disabled={safePage <= 1}
+              onClick={() => setPage(current => Math.max(1, current - 1))}
+            >
+              ← Prev
+            </button>
+            <span className="pager-info">Page <b>{safePage}</b> of <b>{totalPages}</b></span>
+            <button
+              type="button"
+              className="gov-refresh"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage(current => Math.min(totalPages, current + 1))}
+            >
+              Next →
+            </button>
+          </div>
+        </div>
       </>);
     }}</Load>
   );
@@ -537,7 +776,7 @@ export function Staking() {
                 <ValidatorAvatar
                   moniker={moniker}
                   identity={validator.description?.identity}
-                  customSrc={ottieniLogoValidatore(validator)}
+                  customSrc={getValidatorLogo(validator)}
                   size={32}
                 />
                 <span className="val-name">{moniker}</span>

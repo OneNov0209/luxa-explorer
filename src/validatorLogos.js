@@ -1,13 +1,13 @@
 // Use lowercase monikers or operator addresses as keys.
-export const LOGHI_VALIDATORI = {
+export const VALIDATOR_LOGOS = {
   // 'onenov': '/logos/validators/onenov.png',
   // 'nodesafe': '/logos/validators/nodesafe.png',
   // 'luqman': '/logos/validators/luqman.png',
   // 'raqeem': '/logos/validators/raqeem.png',
 };
 
-export function ottieniLogoValidatore(validatore) {
-  const indirizzoOperatore = (validatore.operator_address || '').toLowerCase();
-  const moniker = (validatore.description?.moniker || '').trim().toLowerCase();
-  return LOGHI_VALIDATORI[indirizzoOperatore] || LOGHI_VALIDATORI[moniker] || null;
+export function getValidatorLogo(validator) {
+  const operatorAddress = (validator.operator_address || '').toLowerCase();
+  const moniker = (validator.description?.moniker || '').trim().toLowerCase();
+  return VALIDATOR_LOGOS[operatorAddress] || VALIDATOR_LOGOS[moniker] || null;
 }
