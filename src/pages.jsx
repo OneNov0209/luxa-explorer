@@ -1244,21 +1244,15 @@ export function Contributors() {
       {contributors.length > 0 ? (
         <div className="anode-contrib-grid">
           {contributors.map((item, index) => {
-            const website = safeHttpsUrl(item.website);
             const github = safeHttpsUrl(item.github);
-            const avatar = typeof item.avatar === 'string'
-              && (item.avatar.startsWith('/') && !item.avatar.startsWith('//')
-                || safeHttpsUrl(item.avatar))
-              ? item.avatar
-              : '/android-chrome-192x192.png';
             return (
               <div key={`${item.name}-${index}`} className="anode-contrib-card">
                 <div className="anode-contrib-top">
                   <img
-                    src={avatar}
-                    alt={item.name}
-                    width={48}
-                    height={48}
+                    src="/images/Git.png"
+                    alt="GitHub"
+                    width={42}
+                    height={42}
                     className="anode-clean-logo"
                   />
                   <div>
@@ -1269,10 +1263,9 @@ export function Contributors() {
 
                 <p className="anode-contrib-desc">{item.contribution}</p>
 
-                {(website || github) && (
+                {github && (
                   <div className="anode-contrib-links">
-                    {website && <a href={website} target="_blank" rel="noreferrer">Website ↗</a>}
-                    {github && <a href={github} target="_blank" rel="noreferrer">GitHub ↗</a>}
+                    <a href={github} target="_blank" rel="noreferrer">GitHub Profile ↗</a>
                   </div>
                 )}
               </div>
