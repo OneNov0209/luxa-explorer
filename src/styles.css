@@ -192,6 +192,42 @@ tbody tr:hover .val-avatar{transform:scale(1.06);border-color:var(--ac);box-shad
 .val-share{font-weight:600;color:#bae6fd;font-variant-numeric:tabular-nums}
 .val-comm{font-weight:700;color:var(--ac);font-variant-numeric:tabular-nums}
 
+/* ===== Validator Uptime Button & Grid ===== */
+.val-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.val-filter-input{flex:1;min-width:240px;max-width:420px;padding:10px 14px;border:1px solid rgba(148,163,184,.2);border-radius:10px;background:rgba(15,23,42,.65);color:#f8fafc;font-family:'Poppins',sans-serif;font-size:13.5px}
+.val-filter-input:focus{outline:none;border-color:rgba(0,255,204,.55);box-shadow:0 0 0 3px rgba(0,255,204,.1)}
+.uptime-toggle-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border:1px solid rgba(0,255,204,.35);border-radius:10px;background:rgba(0,255,204,.08);color:#00ffcc;font-family:'Poppins',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all .18s ease}
+.uptime-toggle-btn:hover,.uptime-toggle-btn.is-active{background:linear-gradient(90deg,#00ffcc,#38bdf8);color:#041019;border-color:transparent}
+.uptime-pulse{width:8px;height:8px;border-radius:50%;background:currentColor}
+.val-uptime-panel{margin-bottom:24px;padding:20px;border:1px solid rgba(148,163,184,.16);border-radius:16px;background:#09111e;font-family:'Poppins',sans-serif}
+.val-uptime-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.val-uptime-title{margin:0;color:#f8fafc;font-size:20px;font-weight:700}
+.val-uptime-sub{margin:4px 0 0;color:#94a3b8;font-size:13px}
+.val-refresh-btn{padding:9px 14px;border:1px solid rgba(148,163,184,.22);border-radius:10px;background:rgba(255,255,255,.04);color:#e2e8f0;font-family:'Poppins',sans-serif;font-size:12.5px;font-weight:600;cursor:pointer}
+.val-refresh-btn:hover:not(:disabled){border-color:rgba(0,255,204,.45);color:#00ffcc}
+.val-refresh-btn:disabled{opacity:.55;cursor:not-allowed}
+.val-uptime-list{display:flex;flex-direction:column;gap:10px}
+.val-uptime-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px;border:1px solid rgba(148,163,184,.12);border-radius:12px;background:rgba(15,23,42,.55);flex-wrap:wrap}
+.val-uptime-left{display:flex;align-items:center;gap:12px;min-width:210px}
+.val-uptime-left .val-avatar{border:0;border-radius:0;background:transparent;box-shadow:none;object-fit:contain}
+.val-uptime-name{color:#f8fafc;font-size:14px;font-weight:700}
+.val-uptime-pct{margin-top:2px;color:#94a3b8;font-size:12.5px}
+.val-uptime-bars{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.val-bar-pill{display:inline-block;width:6px;height:24px;border-radius:3px;transition:transform .15s ease}
+.val-bar-pill:hover{transform:scaleY(1.12)}
+.val-bar-pill.is-ok{background:#10b981}
+.val-bar-pill.is-warn{background:#f59e0b}
+.val-bar-pill.is-miss{background:#f43f5e}
+.val-bar-pill.is-unknown{background:#475569}
+@media(max-width:640px){
+  .val-toolbar{align-items:stretch}
+  .val-filter-input{min-width:0;max-width:none}
+  .uptime-toggle-btn{justify-content:center}
+  .val-uptime-panel{padding:16px}
+  .val-uptime-row{align-items:flex-start;flex-direction:column}
+  .val-uptime-bars{max-width:100%}
+}
+
 /* ===== Social icons ===== */
 .social{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:16px}
 .social a{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--mut);transition:transform .2s,color .2s,border-color .2s}

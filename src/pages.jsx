@@ -93,6 +93,17 @@ function isContributor(value) {
     && typeof value.contribution === 'string';
 }
 
+async function consensusAddressFromValidator(validator) {
+  const key = validator.consensus_pubkey?.key;
+  if (!key) return '';
+  if (!globalThis.crypto?.subtle) throw new Error('Web Crypto is unavailable in this browser');
+
+  const bytes = Uint8Array.from(atob(key), character => character.charCodeAt(0));
+  // CometBFT validator addresses are the first 20 bytes of SHA-256(pubkey).
+  const hash = new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', bytes));
+  return [...hash.slice(0, 20)].map(byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
 export function Networks({ chains: networkList = chains, onSelectChain } = {}) {
   const [tab, setTab] = useState('All');
   const mainnets = networkList.filter(chain => (chain.type || 'mainnet') === 'mainnet');
@@ -378,6 +389,12 @@ export function Validators() {
   const { chain } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState(() => searchParams.get('q') || '');
+  const [showUptime, setShowUptime] = useState(false);
+  const [uptimeRefresh, setUptimeRefresh] = useState(0);
+  const [uptimeLoading, setUptimeLoading] = useState(false);
+  const [uptimeRows, setUptimeRows] = useState([]);
+  const [uptimeError, setUptimeError] = useState('');
+  const [uptimeBlockCount, setUptimeBlockCount] = useState(0);
   const validatorQuery = query.trim();
 
   useEffect(() => {
@@ -385,6 +402,137 @@ export function Validators() {
   }, [searchParams]);
 
   const s = useApi(async () => (await api(BONDED)).validators.sort((a, b) => (BigInt(b.tokens) > BigInt(a.tokens) ? 1 : -1)), [chain]);
+  const validators = s.data || [];
+
+  const loadValidatorUptime = () => setUptimeRefresh(value => value + 1);
+
+  useEffect(() => {
+    if (!showUptime || !validators.length) return undefined;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    const rpcUrl = typeof C.rpc === 'string' ? C.rpc.replace(/\/+$/, '') : '';
+    setUptimeLoading(true);
+    setUptimeError('');
+    setUptimeRows([]);
+    setUptimeBlockCount(0);
+
+    const readRpc = async path => {
+      if (!rpcUrl) throw new Error('RPC endpoint is not configured for this network');
+      const response = await fetch(`${rpcUrl}${path}`, { signal });
+      if (!response.ok) throw new Error(`RPC request failed (HTTP ${response.status}): ${path}`);
+      const payload = await response.json();
+      if (payload.error) throw new Error(payload.error.message || `RPC request failed: ${path}`);
+      if (!payload.result) throw new Error(`RPC returned no data: ${path}`);
+      return payload.result;
+    };
+
+    const readValidatorSet = async height => {
+      const pageSize = 100;
+      const result = [];
+      let total = null;
+      for (let page = 1; page <= 100; page += 1) {
+        const pageResult = await readRpc(`/validators?height=${height}&page=${page}&per_page=${pageSize}`);
+        if (!Array.isArray(pageResult.validators)) {
+          throw new Error(`RPC returned an invalid validator set at height ${height}`);
+        }
+        result.push(...pageResult.validators);
+        const pageTotal = pageResult.total == null ? null : Number(pageResult.total);
+        if (pageTotal !== null && Number.isFinite(pageTotal)) total = pageTotal;
+        if (result.length >= (total ?? Number.POSITIVE_INFINITY)) break;
+        if (!pageResult.validators.length || pageResult.validators.length < pageSize) {
+          if (total !== null && result.length < total) {
+            throw new Error(`RPC returned an incomplete validator set at height ${height}`);
+          }
+          break;
+        }
+      }
+      if (!result.length || (total !== null && result.length < total)) {
+        throw new Error(`RPC returned an incomplete validator set at height ${height}`);
+      }
+      return result;
+    };
+
+    const load = async () => {
+      const status = await readRpc('/status');
+      const latestHeight = Number(status.sync_info?.latest_block_height || 0);
+      if (!Number.isSafeInteger(latestHeight) || latestHeight < 1) {
+        throw new Error('RPC did not provide a valid latest block height');
+      }
+
+      const consensusAddresses = await Promise.all(validators.map(consensusAddressFromValidator));
+      if (consensusAddresses.every(address => !address)) {
+        throw new Error('Validator consensus public keys are unavailable from the LCD');
+      }
+
+      const sampleCount = Math.min(40, latestHeight);
+      const startHeight = latestHeight - sampleCount + 1;
+      const heights = Array.from({ length: sampleCount }, (_, index) => startHeight + index);
+      const samples = [];
+
+      for (let offset = 0; offset < heights.length; offset += 4) {
+        const batch = await Promise.all(heights.slice(offset, offset + 4).map(async height => {
+          const [commit, validatorSet] = await Promise.all([
+            readRpc(`/commit?height=${height}`),
+            readValidatorSet(height),
+          ]);
+          const signatures = commit.signed_header?.commit?.signatures;
+          if (!Array.isArray(signatures) || signatures.length !== validatorSet.length) {
+            throw new Error(`RPC returned incomplete commit signatures at height ${height}`);
+          }
+          return { height, validatorSet, signatures };
+        }));
+        samples.push(...batch);
+      }
+
+      const rows = validators.map((validator, index) => {
+        const consensusAddress = consensusAddresses[index];
+        const bars = samples.map(({ height, validatorSet, signatures }) => {
+          const validatorIndex = consensusAddress
+            ? validatorSet.findIndex(item => item.address?.toUpperCase() === consensusAddress)
+            : -1;
+          const signature = validatorIndex >= 0 ? signatures[validatorIndex] : null;
+          const flag = signature?.block_id_flag;
+          const numericFlag = Number(flag);
+          const state = numericFlag === 1 || flag === 'BLOCK_ID_FLAG_ABSENT'
+            ? 'miss'
+            : numericFlag === 2 || numericFlag === 3 || flag === 'BLOCK_ID_FLAG_COMMIT'
+              || flag === 'BLOCK_ID_FLAG_NIL' || Boolean(signature?.signature)
+              ? 'ok'
+              : 'unknown';
+          return { height, state };
+        });
+        const knownBars = bars.filter(bar => bar.state !== 'unknown');
+        const signedBars = knownBars.filter(bar => bar.state === 'ok').length;
+        const moniker = validator.description?.moniker || 'Unnamed Validator';
+
+        return {
+          validator,
+          moniker,
+          operatorAddress: validator.operator_address || '',
+          uptimePct: knownBars.length ? ((signedBars / knownBars.length) * 100).toFixed(2) : null,
+          bars,
+        };
+      });
+
+      setUptimeRows(rows);
+      setUptimeBlockCount(sampleCount);
+    };
+
+    load()
+      .catch(error => {
+        if (error?.name !== 'AbortError') {
+          setUptimeRows([]);
+          setUptimeError(error instanceof Error ? error.message : String(error));
+        }
+      })
+      .finally(() => {
+        if (!signal.aborted) setUptimeLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [showUptime, validators, chain, uptimeRefresh]);
+
   return (
     <Load s={s}>{v => {
       const total = v.reduce((t, x) => t + BigInt(x.tokens), 0n) || 1n;
@@ -396,24 +544,93 @@ export function Validators() {
           return `${moniker} ${validator.operator_address}`.toLowerCase().includes(validatorQuery.toLowerCase());
         })
         : v;
+      const filteredUptime = uptimeRows.filter(row =>
+        !validatorQuery || `${row.moniker} ${row.operatorAddress}`.toLowerCase().includes(validatorQuery.toLowerCase()),
+      );
       const vpHeader = <>Voting power (<LogoOrText logo={C.logo} label={C.display} size={15} />)</>;
       return (<>
         <h2>Active validators ({validatorQuery ? `${filtered.length} of ${v.length}` : v.length})</h2>
-        <input
-          type="search"
-          className="gov-search"
-          style={{ maxWidth: 480, marginBottom: 14 }}
-          placeholder="Filter by validator name or address"
-          aria-label="Filter validators"
-          value={query}
-          onChange={event => {
-            const value = event.target.value;
-            setQuery(value);
-            setSearchParams(value ? { q: value } : {}, { replace: true });
-          }}
-        />
+        <div className="val-toolbar">
+          <input
+            type="search"
+            className="val-filter-input"
+            placeholder="Filter by validator name or address"
+            aria-label="Filter validators"
+            value={query}
+            onChange={event => {
+              const value = event.target.value;
+              setQuery(value);
+              setSearchParams(value ? { q: value } : {}, { replace: true });
+            }}
+          />
+          <button
+            type="button"
+            className={`uptime-toggle-btn ${showUptime ? 'is-active' : ''}`}
+            onClick={() => setShowUptime(value => !value)}
+            aria-pressed={showUptime}
+          >
+            <span className="uptime-pulse" aria-hidden="true" />
+            <span>Uptime</span>
+          </button>
+        </div>
         {validatorQuery && <p className="muted">Search results for “{validatorQuery}”</p>}
-        {filtered.length > 0 ? <Table
+        {showUptime ? (
+          <section className="val-uptime-panel">
+            <div className="val-uptime-head">
+              <div>
+                <h3 className="val-uptime-title">Network Validator Uptime</h3>
+                <p className="val-uptime-sub">
+                  Recent commit signatures across up to {uptimeBlockCount || 40} blocks. Showing {filteredUptime.length} of {uptimeRows.length || v.length} validators.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="val-refresh-btn"
+                onClick={loadValidatorUptime}
+                disabled={uptimeLoading}
+              >
+                {uptimeLoading ? 'Refreshing…' : 'Refresh Uptime'}
+              </button>
+            </div>
+            {uptimeError && <p className="err" role="alert">Could not load validator uptime: {uptimeError}</p>}
+            {uptimeLoading && <p className="muted" role="status">Loading recent block signatures…</p>}
+            {!uptimeLoading && !uptimeError && !uptimeRows.length && <p className="muted">No uptime data available.</p>}
+            {filteredUptime.length > 0 && (
+              <div className="val-uptime-list">
+                {filteredUptime.map((row, index) => (
+                  <div key={row.operatorAddress || `${row.moniker}-${index}`} className="val-uptime-row">
+                    <div className="val-uptime-left">
+                      <ValidatorAvatar
+                        moniker={row.moniker}
+                        identity={row.validator.description?.identity || ''}
+                        customSrc={getValidatorLogo(row.validator)}
+                        size={40}
+                      />
+                      <div>
+                        <div className="val-uptime-name">{row.moniker}</div>
+                        <div className="val-uptime-pct">
+                          {row.uptimePct === null ? 'Uptime unavailable' : `${row.uptimePct}% Uptime`}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="val-uptime-bars" aria-label={`Recent uptime for ${row.moniker}`}>
+                      {row.bars.map(bar => (
+                        <span
+                          key={bar.height}
+                          className={`val-bar-pill is-${bar.state}`}
+                          title={`Block ${bar.height}: ${bar.state}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {!uptimeLoading && !uptimeError && uptimeRows.length > 0 && !filteredUptime.length && (
+              <p className="muted">No validators match “{validatorQuery}”.</p>
+            )}
+          </section>
+        ) : filtered.length > 0 ? <Table
           head={['#', 'Validator', vpHeader, 'Share', '', 'Commission', 'Status']}
           rows={filtered.map(x => {
             const pct = Number((BigInt(x.tokens) * 10000n) / total) / 100;
