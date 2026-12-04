@@ -89,3 +89,13 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, CORS requirements, and P
 ## License
 
 Apache-2.0
+
+## Ecosystem Contributors
+
+Validators and community builders who contributed networks, RPC/LCD endpoints, or code to **LUXA Explorer**:
+
+| Validator / Contributor | Role | Contribution |
+| :--- | :--- | :--- |
+| **Yassine Ouaadil** | Founder & Lead Architect (`luxa-1`) | Core Protocol, Explorer & Architecture |
+
+> **Want to add your name?** Edit [`public/contributors.json`](public/contributors.json) and add yourself to this table via a quick Pull Request!

@@ -75,6 +75,24 @@ function LogoOrText({ logo, label, size = 18 }) {
   return <span>{label}</span>;
 }
 
+function safeHttpsUrl(value) {
+  if (typeof value !== 'string') return '';
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' ? url.href : '';
+  } catch {
+    return '';
+  }
+}
+
+function isContributor(value) {
+  return value !== null
+    && typeof value === 'object'
+    && typeof value.name === 'string'
+    && typeof value.role === 'string'
+    && typeof value.contribution === 'string';
+}
+
 export function Networks({ chains: networkList = chains, onSelectChain } = {}) {
   const [tab, setTab] = useState('All');
   const mainnets = networkList.filter(chain => (chain.type || 'mainnet') === 'mainnet');
@@ -140,7 +158,7 @@ export function Networks({ chains: networkList = chains, onSelectChain } = {}) {
                     alt={chain.name}
                     width={76}
                     height={76}
-                    className="qstake-avatar"
+                    className={`qstake-avatar${chain.id === 'luxa' ? ' qstake-avatar-luxa' : ''}`}
                   />
                 </div>
 
@@ -1092,8 +1110,33 @@ export function Governance() {
 export function ChainInfo() {
   const { chain } = useParams();
   const nodeInfo = useApi(() => api('/cosmos/base/tendermint/v1beta1/node_info'), [chain]);
+  const [contributors, setContributors] = useState([]);
+  const [contributorsError, setContributorsError] = useState('');
   const info = nodeInfo.data?.default_node_info || {};
   const appInfo = nodeInfo.data?.application_version || {};
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/contributors.json', { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error(`Contributor list request failed (HTTP ${response.status})`);
+        return response.json();
+      })
+      .then(data => {
+        if (!Array.isArray(data) || data.some(contributor => !isContributor(contributor))) {
+          throw new Error('Contributor list has an invalid format');
+        }
+        setContributors(data);
+        setContributorsError('');
+      })
+      .catch(error => {
+        if (error?.name === 'AbortError') return;
+        setContributors([]);
+        setContributorsError(error instanceof Error ? error.message : String(error));
+      });
+
+    return () => controller.abort();
+  }, []);
 
   const rows = [
     ['Network Name', C.name],
@@ -1122,6 +1165,68 @@ export function ChainInfo() {
       </div>
       {nodeInfo.error && <p className="err">Could not load live node metadata: {nodeInfo.error}</p>}
       <Table head={['Parameter', 'Value']} rows={rows} />
+
+      <section className="contrib-section">
+        <div className="gov-head" style={{ marginBottom: 12 }}>
+          <div>
+            <h2 style={{ margin: 0 }}>Ecosystem Contributors</h2>
+            <p className="muted" style={{ margin: '4px 0 0' }}>
+              Validators and builders contributing code, RPC/LCD endpoints, or networks to LUXA Explorer
+            </p>
+          </div>
+          <a
+            href="https://github.com/luxaecosystem/luxa-explorer/edit/main/public/contributors.json"
+            target="_blank"
+            rel="noreferrer"
+            className="gov-refresh"
+          >
+            + Add Your Name (PR)
+          </a>
+        </div>
+
+        {contributorsError && <p className="err">Could not load contributors: {contributorsError}</p>}
+        {contributors.length > 0 ? (
+          <div className="contrib-grid">
+            {contributors.map((item, index) => {
+              const website = safeHttpsUrl(item.website);
+              const github = safeHttpsUrl(item.github);
+              const avatar = typeof item.avatar === 'string'
+                && (item.avatar.startsWith('/') && !item.avatar.startsWith('//')
+                  || safeHttpsUrl(item.avatar))
+                ? item.avatar
+                : '/android-chrome-192x192.png';
+              return (
+                <div key={`${item.name}-${index}`} className="contrib-card">
+                  <div className="contrib-top">
+                    <img
+                      src={avatar}
+                      alt={item.name}
+                      width={42}
+                      height={42}
+                      className="contrib-avatar"
+                    />
+                    <div>
+                      <div className="contrib-name">{item.name}</div>
+                      <div className="contrib-role">{item.role}</div>
+                    </div>
+                  </div>
+
+                  <p className="contrib-desc">{item.contribution}</p>
+
+                  {(website || github) && (
+                    <div className="contrib-links">
+                      {website && <a href={website} target="_blank" rel="noreferrer">Website ↗</a>}
+                      {github && <a href={github} target="_blank" rel="noreferrer">GitHub ↗</a>}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : !contributorsError ? (
+          <p className="muted">No contributors listed yet.</p>
+        ) : null}
+      </section>
     </>
   );
 }
