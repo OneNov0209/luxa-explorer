@@ -1,10 +1,18 @@
 [
   {
+    "name": "simohamed mohtaram",
+    "role": "Contributor",
+    "github": "https://github.com/simohamedmohtaram-star",
+    "contribution": "Community contribution to LUXA Explorer"
+  },
+  {
     "name": "Yassine Ouaadil",
-    "role": "Founder & Lead Architect (luxa-1)",
-    "github": "https://github.com/luxaecosystem",
-    "website": "https://luxaecosystem.xyz",
-    "avatar": "/android-chrome-192x192.png",
-    "contribution": "Core Protocol, LUXA Explorer & Ecosystem Architecture"
+    "role": "Founder & Lead Architect",
+    "contribution": "Core Protocol, Explorer & Architecture"
+  },
+  {
+    "name": "Auta",
+    "role": "Contributor",
+    "contribution": "Community contribution to LUXA Explorer"
   }
 ]
