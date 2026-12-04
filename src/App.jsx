@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { HashRouter, Routes, Route, NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import { C, chains, selectChain } from './lib.js';
-import { Networks, Home, Block, Tx, Validators, Staking, Governance, Account, Ibc, ChainInfo } from './pages.jsx';
-import { Home as HomeIcon, BarChart3, Globe, Network, Info, Coins, Landmark } from 'lucide-react';
+import { Networks, Home, Block, Tx, Validators, Staking, Governance, Account, Ibc, ChainInfo, Contributors } from './pages.jsx';
+import { Home as HomeIcon, BarChart3, Globe, Network, Info, Coins, Landmark, Users } from 'lucide-react';
 import { KeplrButton } from './keplr.jsx';
 import Social from './Social.jsx';
 
@@ -47,6 +47,7 @@ function Shell() {
           <NavLink to={to('/governance')}><Landmark size={16} /> Governance</NavLink>
           <NavLink to={`/${C.id}/ibc`}><Network size={16} /> IBC</NavLink>
           <NavLink to={to('/info')}><Info size={16} /> Info</NavLink>
+          <NavLink to={to('/contributors')}><Users size={16} /> Contributors</NavLink>
         </nav>
         <KeplrButton />
         <button id="theme" aria-label="Switch theme" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>◐</button>
@@ -78,6 +79,7 @@ function Shell() {
             <Route path="/:chain/account/:addr" element={<Account />} />
             <Route path="/:chain/ibc" element={<Ibc />} />
             <Route path="/:chain/info" element={<ChainInfo />} />
+            <Route path="/:chain/contributors" element={<Contributors />} />
             <Route path="*" element={<p>Page not found.</p>} />
           </Routes>)}
       </main>

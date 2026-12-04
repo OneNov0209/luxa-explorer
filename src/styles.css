@@ -249,12 +249,11 @@ tbody tr:hover .val-avatar{transform:scale(1.06);border-color:var(--ac);box-shad
 @media(max-width:440px){.qstake-grid{grid-template-columns:1fr}}
 
 /* ===== Ecosystem Contributors ===== */
-.contrib-section{margin-top:28px}
 .contrib-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .contrib-card{display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:16px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(165deg,rgba(255,255,255,.045),rgba(255,255,255,.015));transition:border-color .18s,transform .18s}
 .contrib-card:hover{border-color:rgba(0,255,204,.45);transform:translateY(-2px)}
 .contrib-top{display:flex;align-items:center;gap:12px}
-.contrib-avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;border:1px solid rgba(0,255,204,.35);background:rgba(255,255,255,.04)}
+.contrib-avatar{width:46px;height:46px;border-radius:50%;object-fit:cover;border:1px solid rgba(0,255,204,.35);background:rgba(255,255,255,.04)}
 .contrib-name{font-size:15px;font-weight:800;color:var(--tx)}
 .contrib-role{font-size:12px;color:var(--ac);font-weight:600}
 .contrib-desc{margin:0;font-size:13px;color:var(--mut);line-height:1.4}
@@ -263,3 +262,12 @@ tbody tr:hover .val-avatar{transform:scale(1.06);border-color:var(--ac);box-shad
 .contrib-links a:hover{text-decoration:underline}
 @media(max-width:900px){.contrib-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:580px){.contrib-grid{grid-template-columns:1fr}}
+
+/* ===== Dedicated Contributors Page and Hero Banner ===== */
+.contrib-page{margin:20px 0 40px}
+.contrib-hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:32px 24px;margin-bottom:28px;border:1px solid rgba(0,255,204,.28);border-radius:20px;background:radial-gradient(circle at top,rgba(0,255,204,.12),#07111e 72%);box-shadow:0 16px 36px rgba(0,0,0,.35)}
+.contrib-banner-img{width:100%;max-width:380px;height:auto;object-fit:contain;margin-bottom:18px;filter:drop-shadow(0 6px 18px rgba(0,255,204,.2))}
+.contrib-dedication{max-width:680px;margin:0;color:#cbd5e1;font-size:15.5px;line-height:1.65}
+.contrib-dedication strong{color:#00ffcc;font-weight:700}
+.contrib-heart{display:inline-block;margin-left:4px;font-size:17px}
+@media(max-width:580px){.contrib-hero{padding:24px 16px}.contrib-dedication{font-size:14px}}
