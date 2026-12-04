@@ -134,10 +134,49 @@ export function Home() {
             );
           })}
         </div>
-        <h2>Latest blocks <span className="live">● live</span></h2>
-        <Table head={['Height', 'Time', 'Txs', 'Proposer']} rows={d.blocks.map(b => [
-          <Link to={to('/block/' + b.block.header.height)}>{b.block.header.height}</Link>,
-          ago(b.block.header.time), b.block.data.txs?.length || 0, short(b.block.header.proposer_address)])} />
+        <h2 className="blocks-heading">
+          Latest blocks
+          <span className="live-pill">
+            <span className="live-dot" />
+            live
+          </span>
+        </h2>
+        <div className="scroll blocks-box">
+          <table>
+            <thead>
+              <tr>
+                <th>Height</th>
+                <th>Time</th>
+                <th>Txs</th>
+                <th>Proposer</th>
+              </tr>
+            </thead>
+            <tbody>
+              {d.blocks.map(b => {
+                const bh = b.block.header.height;
+                const txCount = b.block.data.txs?.length || 0;
+                return (
+                  <tr key={bh}>
+                    <td>
+                      <Link to={to('/block/' + bh)} className="blk-link">
+                        {bh}
+                      </Link>
+                    </td>
+                    <td className="blk-time">{ago(b.block.header.time)}</td>
+                    <td>
+                      <span className={txCount > 0 ? 'tx-chip has-tx' : 'tx-chip'}>
+                        {txCount}
+                      </span>
+                    </td>
+                    <td>
+                      <code className="prop-code">{short(b.block.header.proposer_address)}</code>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </>);
     }}</Load>
   );
