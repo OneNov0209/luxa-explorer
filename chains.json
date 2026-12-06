@@ -95,5 +95,21 @@
     "logo": "/logos/injective.png",
     "gasPriceStep": { "low": 500000000, "average": 1000000000, "high": 1500000000 },
     "website": "https://injective.com"
+  },
+  {
+    "id": "genesisl1",
+    "name": "GenesisL1",
+    "chainId": "genesis_29-2",
+    "type": "mainnet",
+    "prefix": "genesis",
+    "denom": "el1",
+    "display": "L1",
+    "decimals": 18,
+    "lcd": "https://api.gl1infra.online",
+    "rpc": "https://rpc.gl1infra.online",
+    "logo": "/logos/genesisl1.png",
+    "coinType": 60,
+    "gasPriceStep": { "low": 57000000000, "average": 58000000000, "high": 59000000000 },
+    "website": "https://genesisl1.com"
   }
 ]
