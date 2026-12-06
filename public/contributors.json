@@ -16,5 +16,11 @@
     "role": "Contributor",
     "github": "https://github.com/AnnaSot83",
     "contribution": "Community contribution to LUXA Explorer"
+  },
+  {
+    "name": "Vicky_Pulsican",
+    "role": "Validator & RPC Provider",
+    "github": "https://github.com/VickyPulsican",
+    "contribution": "Added GenesisL1 mainnet with public RPC/LCD (GL1Infra); LUXA validator and public RPC/REST provider"
   }
 ]
