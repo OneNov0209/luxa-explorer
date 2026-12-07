@@ -22,5 +22,11 @@
     "role": "Validator & RPC Provider",
     "github": "https://github.com/VickyPulsican",
     "contribution": "Added GenesisL1 mainnet with public RPC/LCD (GL1Infra); LUXA validator and public RPC/REST provider"
+  },
+  {
+    "name": "AlxVoy ⚡ ANODE.TEAM",
+    "role": "Validator, RPC Provider & IBC Relayer",
+    "github": "https://github.com/Voynitskiy",
+    "contribution": "Public LUXA RPC/LCD endpoints, independent explorer at https://explorer.anode.team/main/luxa/, IBC route dashboard and Hermes relayer infrastructure."
   }
 ]
